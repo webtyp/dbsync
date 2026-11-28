@@ -11,7 +11,7 @@ require (
 	webtyp.com/ddl v0.0.59
 	webtyp.com/dom v0.13.34
 	webtyp.com/idempotency v0.1.4
-	webtyp.com/model v0.2.24
+	webtyp.com/model v0.2.27
 	webtyp.com/orm v0.12.31
 	webtyp.com/outbox v0.1.29
 	webtyp.com/router v0.4.21
@@ -40,7 +40,7 @@ require (
 	webtyp.com/backoff v0.2.0 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/color v0.1.2 // indirect
-	webtyp.com/components v0.8.75 // indirect
+	webtyp.com/components v0.8.80 // indirect
 	webtyp.com/css v0.4.31 // indirect
 	webtyp.com/definitioncheck v0.0.3 // indirect
 	webtyp.com/escape v0.1.0 // indirect
@@ -51,7 +51,7 @@ require (
 	webtyp.com/font v0.0.5 // indirect
 	webtyp.com/html v0.0.30 // indirect
 	webtyp.com/json v0.5.40 // indirect
-	webtyp.com/lang v0.1.16 // indirect
+	webtyp.com/lang v0.1.22 // indirect
 	webtyp.com/msgtype v0.1.0 // indirect
 	webtyp.com/pwa v0.2.24 // indirect
 	webtyp.com/sse v0.2.51 // indirect
