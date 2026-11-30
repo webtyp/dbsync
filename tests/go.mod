@@ -6,17 +6,17 @@ replace webtyp.com/dbsync => ../
 
 require (
 	webtyp.com/changelog v0.2.25
-	webtyp.com/crud v0.0.11
-	webtyp.com/dbsync v0.3.66
+	webtyp.com/crud v0.0.20
+	webtyp.com/dbsync v0.3.67
 	webtyp.com/ddl v0.0.59
 	webtyp.com/dom v0.13.34
 	webtyp.com/idempotency v0.1.4
 	webtyp.com/model v0.2.27
 	webtyp.com/orm v0.12.31
 	webtyp.com/outbox v0.1.29
-	webtyp.com/router v0.4.21
-	webtyp.com/rpc v0.2.21
-	webtyp.com/server v0.2.120
+	webtyp.com/router v0.5.11
+	webtyp.com/rpc v0.2.31
+	webtyp.com/server v0.2.145
 	webtyp.com/storage v0.2.8
 	webtyp.com/time v0.6.7
 	webtyp.com/view v0.6.72
@@ -44,16 +44,17 @@ require (
 	webtyp.com/css v0.4.31 // indirect
 	webtyp.com/definitioncheck v0.0.3 // indirect
 	webtyp.com/escape v0.1.0 // indirect
-	webtyp.com/events v0.1.8 // indirect
+	webtyp.com/events v0.1.15 // indirect
 	webtyp.com/fetch v0.1.30 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
-	webtyp.com/fmt v1.0.3 // indirect
+	webtyp.com/fmt v1.0.4 // indirect
 	webtyp.com/font v0.0.5 // indirect
 	webtyp.com/html v0.0.30 // indirect
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/lang v0.1.22 // indirect
-	webtyp.com/msgtype v0.1.0 // indirect
+	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/pwa v0.2.24 // indirect
+	webtyp.com/securityevent v0.0.2 // indirect
 	webtyp.com/sse v0.2.51 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
 )

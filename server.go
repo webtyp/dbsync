@@ -271,7 +271,7 @@ func (s *Server) load(rule Rule, userID, id string) (model.Model, bool, error) {
 }
 
 func query(ctx router.Context, key string) string {
-	v, _ := router.QueryParam(ctx.Path(), key)
+	v, _ := router.QueryParam("?"+ctx.RawQuery(), key)
 	return v
 }
 

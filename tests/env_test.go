@@ -135,15 +135,15 @@ func (m *notes) MountOperations(reg crud.Registry) {
 				m.calls.Add(1)
 			}
 			if m.server && rec.(*Note).Text == "taken" {
-				return 0, model.Conflict("taken")
+				return crud.RuleAnswer{}, model.Conflict("taken")
 			}
-			return crud.ApplyAndPublish, nil
+			return crud.ApplyAndPublish(), nil
 		},
 		Update: func(a crud.CurrentUser, tx crud.Tx, old, next model.Model, fields []string) (crud.RuleAnswer, error) {
 			if m.server && next.(*Note).Text == "locked" {
-				return 0, model.Conflict("locked")
+				return crud.RuleAnswer{}, model.Conflict("locked")
 			}
-			return crud.ApplyAndPublish, nil
+			return crud.ApplyAndPublish(), nil
 		},
 	})
 }
