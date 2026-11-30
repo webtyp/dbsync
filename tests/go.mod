@@ -12,7 +12,7 @@ require (
 	webtyp.com/dom v0.13.34
 	webtyp.com/idempotency v0.1.4
 	webtyp.com/model v0.2.27
-	webtyp.com/orm v0.12.31
+	webtyp.com/orm v0.12.45
 	webtyp.com/outbox v0.1.29
 	webtyp.com/router v0.5.13
 	webtyp.com/rpc v0.2.31

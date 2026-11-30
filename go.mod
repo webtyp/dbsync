@@ -16,7 +16,7 @@ require (
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.16
 	webtyp.com/model v0.2.26
-	webtyp.com/orm v0.12.31
+	webtyp.com/orm v0.12.45
 	webtyp.com/outbox v0.1.29
 	webtyp.com/router v0.5.11
 	webtyp.com/rpc v0.2.31
