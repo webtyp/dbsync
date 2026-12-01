@@ -18,9 +18,9 @@ require (
 	webtyp.com/model v0.2.26
 	webtyp.com/orm v0.12.45
 	webtyp.com/outbox v0.1.29
-	webtyp.com/router v0.5.11
+	webtyp.com/router v0.5.13
 	webtyp.com/rpc v0.2.31
-	webtyp.com/sse v0.2.51
+	webtyp.com/sse v0.2.66
 	webtyp.com/storage v0.2.8
 	webtyp.com/time v0.6.7
 	webtyp.com/unixid v0.3.1
