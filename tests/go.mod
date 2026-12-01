@@ -55,6 +55,6 @@ require (
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/pwa v0.2.24 // indirect
 	webtyp.com/securityevent v0.0.2 // indirect
-	webtyp.com/sse v0.2.51 // indirect
+	webtyp.com/sse v0.2.66 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
 )
