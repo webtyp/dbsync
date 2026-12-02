@@ -4,18 +4,18 @@ go 1.26.8
 
 require (
 	webtyp.com/changelog v0.2.25
-	webtyp.com/components v0.8.73
+	webtyp.com/components v0.8.83
 	webtyp.com/crud v0.0.22
-	webtyp.com/css v0.4.31
+	webtyp.com/css v0.4.36
 	webtyp.com/ddl v0.0.59
 	webtyp.com/dom v0.13.34
 	webtyp.com/fetch v0.1.30
-	webtyp.com/fmt v1.0.4
+	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.30
 	webtyp.com/idempotency v0.1.4
 	webtyp.com/json v0.5.40
-	webtyp.com/lang v0.1.16
-	webtyp.com/model v0.2.26
+	webtyp.com/lang v0.1.22
+	webtyp.com/model v0.2.27
 	webtyp.com/orm v0.12.45
 	webtyp.com/outbox v0.1.29
 	webtyp.com/router v0.5.13
@@ -25,7 +25,7 @@ require (
 	webtyp.com/time v0.6.7
 	webtyp.com/unixid v0.3.1
 	webtyp.com/view v0.6.72
-	webtyp.com/widget v0.6.53
+	webtyp.com/widget v0.6.54
 )
 
 require (

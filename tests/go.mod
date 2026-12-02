@@ -20,7 +20,7 @@ require (
 	webtyp.com/storage v0.2.8
 	webtyp.com/time v0.6.7
 	webtyp.com/view v0.6.72
-	webtyp.com/widget v0.6.53
+	webtyp.com/widget v0.6.54
 )
 
 require (
@@ -40,14 +40,14 @@ require (
 	webtyp.com/backoff v0.2.0 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/color v0.1.2 // indirect
-	webtyp.com/components v0.8.80 // indirect
-	webtyp.com/css v0.4.31 // indirect
+	webtyp.com/components v0.8.83 // indirect
+	webtyp.com/css v0.4.36 // indirect
 	webtyp.com/definitioncheck v0.0.3 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.15 // indirect
 	webtyp.com/fetch v0.1.30 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
-	webtyp.com/fmt v1.0.4 // indirect
+	webtyp.com/fmt v1.0.5 // indirect
 	webtyp.com/font v0.0.5 // indirect
 	webtyp.com/html v0.0.30 // indirect
 	webtyp.com/json v0.5.40 // indirect
