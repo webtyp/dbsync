@@ -41,7 +41,7 @@ require (
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/color v0.1.2 // indirect
 	webtyp.com/components v0.8.84 // indirect
-	webtyp.com/css v0.4.36 // indirect
+	webtyp.com/css v0.4.37 // indirect
 	webtyp.com/definitioncheck v0.0.3 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.15 // indirect
