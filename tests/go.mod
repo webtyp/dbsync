@@ -20,7 +20,7 @@ require (
 	webtyp.com/storage v0.2.8
 	webtyp.com/time v0.6.7
 	webtyp.com/view v0.6.72
-	webtyp.com/widget v0.6.57
+	webtyp.com/widget v0.6.58
 )
 
 require (
