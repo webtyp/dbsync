@@ -9,7 +9,7 @@ require (
 	webtyp.com/css v0.4.37
 	webtyp.com/ddl v0.0.59
 	webtyp.com/dom v0.13.34
-	webtyp.com/fetch v0.1.30
+	webtyp.com/fetch v0.1.34
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.30
 	webtyp.com/idempotency v0.1.4
@@ -36,6 +36,7 @@ require (
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.15 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
+	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/font v0.0.5 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/securityevent v0.0.2 // indirect
