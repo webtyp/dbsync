@@ -5,7 +5,7 @@ package ui
 import (
 	"webtyp.com/css"
 	"webtyp.com/widget"
-	"webtyp.com/widget/style"
+	"webtyp.com/widgetstyle"
 )
 
 // RenderCSS is the stylesheet of both widgets. It is a package function, not a
@@ -18,32 +18,32 @@ func RenderCSS() *css.Stylesheet {
 	)
 }
 
-func (i *indicator) sheet() *style.Sheet {
-	return style.For(i).
-		Root(style.Row(style.Space1)).
+func (i *indicator) sheet() *widgetstyle.Sheet {
+	return widgetstyle.For(i).
+		Root(widgetstyle.Row(widgetstyle.Space1)).
 		Part(partToggle,
-			style.Button(style.Bare),
-			style.Row(style.Space1),
-			style.Anchor(),
+			widgetstyle.Button(widgetstyle.Bare),
+			widgetstyle.Row(widgetstyle.Space1),
+			widgetstyle.Anchor(),
 		).
 		Part(partLabel,
-			style.FontSize(style.TextSm),
-			style.Anchor(),
+			widgetstyle.FontSize(widgetstyle.TextSm),
+			widgetstyle.Anchor(),
 		).
-		When(widget.Open, partLabel, style.As(style.DangerWash))
+		When(widget.Open, partLabel, widgetstyle.As(widgetstyle.DangerWash))
 }
 
-func (t *tray) sheet() *style.Sheet {
-	return style.For(t).
-		Root(style.Stack(style.Space4)).
+func (t *tray) sheet() *widgetstyle.Sheet {
+	return widgetstyle.For(t).
+		Root(widgetstyle.Stack(widgetstyle.Space4)).
 		Part(partRow,
-			style.Row(style.Space3),
-			style.ControlBox(),
+			widgetstyle.Row(widgetstyle.Space3),
+			widgetstyle.ControlBox(),
 		).
-		Part(partReason, style.Grow()).
+		Part(partReason, widgetstyle.Grow()).
 		Part(partEmpty,
-			style.ControlBox(),
-			style.FontSize(style.TextBase),
-			style.CenterContent(),
+			widgetstyle.ControlBox(),
+			widgetstyle.FontSize(widgetstyle.TextBase),
+			widgetstyle.CenterContent(),
 		)
 }

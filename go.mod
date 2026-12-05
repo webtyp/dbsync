@@ -1,17 +1,17 @@
 module webtyp.com/dbsync
 
-go 1.26.8
+go 1.27.4
 
 require (
 	webtyp.com/changelog v0.2.25
-	webtyp.com/components v0.8.85
+	webtyp.com/components v0.8.86
 	webtyp.com/crud v0.0.22
-	webtyp.com/css v0.4.37
+	webtyp.com/css v0.4.38
 	webtyp.com/ddl v0.0.59
-	webtyp.com/dom v0.13.34
+	webtyp.com/dom v0.13.35
 	webtyp.com/fetch v0.1.34
 	webtyp.com/fmt v1.0.5
-	webtyp.com/html v0.0.30
+	webtyp.com/html v0.0.36
 	webtyp.com/idempotency v0.1.4
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.24
@@ -22,14 +22,16 @@ require (
 	webtyp.com/rpc v0.2.32
 	webtyp.com/sse v0.2.66
 	webtyp.com/storage v0.2.8
-	webtyp.com/time v0.6.7
+	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.1
 	webtyp.com/view v0.6.72
-	webtyp.com/widget v0.6.58
+	webtyp.com/widget v0.6.59
+	webtyp.com/widgetstyle v0.0.2
 )
 
 require (
 	webtyp.com/backoff v0.2.0 // indirect
+	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/color v0.1.2 // indirect
 	webtyp.com/definitioncheck v0.0.3 // indirect
