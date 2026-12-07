@@ -17,7 +17,7 @@ require (
 	webtyp.com/lang v0.1.24
 	webtyp.com/model v0.2.30
 	webtyp.com/orm v0.12.50
-	webtyp.com/outbox v0.1.29
+	webtyp.com/outbox v0.1.51
 	webtyp.com/router v0.5.15
 	webtyp.com/rpc v0.2.32
 	webtyp.com/sse v0.2.66
