@@ -11,9 +11,7 @@ Summary of tests covering `webtyp.com/dbsync`.
 | `TestQueue_OldFormatGoesToTheTray` | `tests/typed_ops_test.go` | Unparseable old operation format is rejected to tray without push. |
 | `TestOffline_ReadNeverQueues` | `tests/typed_ops_test.go` | Local read operation answers from local database without queuing. |
 | `TestHarvest_CrudWiringErrorStopsClient` | `tests/harvest_wiring_test.go` | Module wiring failure during harvest returns error and stops client. |
-| `TestMigrate_UpToDate_OnlyEnsuresTables` | `tests/migrate_test.go` | Schema migration up to date ensures tables exist. |
-| `TestMigrate_NewField_AddsOnlyThatColumn` | `tests/migrate_test.go` | New field in schema adds only the missing column. |
-| `TestMigrate_IntrospectionFails_ReturnsErrorAndStops` | `tests/migrate_test.go` | Introspection error aborts migration. |
+| `TestMigrate_CreatesTablesInForeignKeyOrder` | `tests/migrate_test.go` | Migrate creates this repo's tables in foreign-key order |
 | `TestIndicatorShowsOnline` | `tests/ui_test.go` | UI indicator renders online state. |
 | `TestIndicatorFollowsTheConnection` | `tests/ui_test.go` | Indicator transitions between online and offline. |
 | `TestTrayListsRefusedWritesUntilDismissed` | `tests/ui_test.go` | Tray lists rejected writes with reasons until dismissed. |
