@@ -6,16 +6,16 @@ replace webtyp.com/dbsync => ../
 
 require (
 	webtyp.com/changelog v0.2.50
-	webtyp.com/crud v0.0.28
-	webtyp.com/dbsync v0.3.83
+	webtyp.com/crud v0.0.29
+	webtyp.com/dbsync v0.3.84
 	webtyp.com/ddl v0.0.62
-	webtyp.com/dom v0.13.35
+	webtyp.com/dom v0.13.36
 	webtyp.com/idempotency v0.1.25
 	webtyp.com/model v0.2.30
 	webtyp.com/orm v0.12.50
 	webtyp.com/outbox v0.1.51
-	webtyp.com/router v0.5.17
-	webtyp.com/rpc v0.2.42
+	webtyp.com/router v0.5.18
+	webtyp.com/rpc v0.2.44
 	webtyp.com/server v0.2.150
 	webtyp.com/storage v0.2.9
 	webtyp.com/time v0.6.8
@@ -63,21 +63,3 @@ require (
 	webtyp.com/unixid v0.3.1 // indirect
 	webtyp.com/widgetstyle v0.0.2 // indirect
 )
-
-replace webtyp.com/widgetstyle => ../../widgetstyle
-
-replace webtyp.com/widget => ../../widget
-
-replace webtyp.com/css => ../../css
-
-replace webtyp.com/buildassets => ../../buildassets
-
-replace webtyp.com/dom => ../../dom
-
-replace webtyp.com/components => ../../components
-
-replace webtyp.com/router => ../../router
-
-replace webtyp.com/crud => ../../crud
-
-replace webtyp.com/rpc => ../../rpc
