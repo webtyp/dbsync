@@ -6,8 +6,8 @@ replace webtyp.com/dbsync => ../
 
 require (
 	webtyp.com/changelog v0.2.50
-	webtyp.com/crud v0.0.31
-	webtyp.com/dbsync v0.3.92
+	webtyp.com/crud v0.0.33
+	webtyp.com/dbsync v0.3.93
 	webtyp.com/ddl v0.0.62
 	webtyp.com/dom v0.13.37
 	webtyp.com/idempotency v0.1.25

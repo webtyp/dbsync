@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	webtyp.com/changelog v0.2.50
 	webtyp.com/components v0.8.87
-	webtyp.com/crud v0.0.31
+	webtyp.com/crud v0.0.33
 	webtyp.com/css v0.4.38
 	webtyp.com/ddl v0.0.62
 	webtyp.com/dom v0.13.37
