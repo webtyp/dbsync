@@ -3,7 +3,7 @@ module webtyp.com/dbsync
 go 1.27.4
 
 require (
-	webtyp.com/changelog v0.2.25
+	webtyp.com/changelog v0.2.50
 	webtyp.com/components v0.8.86
 	webtyp.com/crud v0.0.23
 	webtyp.com/css v0.4.38
