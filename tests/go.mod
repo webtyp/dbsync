@@ -6,20 +6,20 @@ replace webtyp.com/dbsync => ../
 
 require (
 	webtyp.com/changelog v0.2.50
-	webtyp.com/crud v0.0.27
-	webtyp.com/dbsync v0.3.82
+	webtyp.com/crud v0.0.28
+	webtyp.com/dbsync v0.3.83
 	webtyp.com/ddl v0.0.62
 	webtyp.com/dom v0.13.35
 	webtyp.com/idempotency v0.1.25
 	webtyp.com/model v0.2.30
 	webtyp.com/orm v0.12.50
 	webtyp.com/outbox v0.1.51
-	webtyp.com/router v0.5.16
-	webtyp.com/rpc v0.2.39
-	webtyp.com/server v0.2.148
+	webtyp.com/router v0.5.17
+	webtyp.com/rpc v0.2.42
+	webtyp.com/server v0.2.150
 	webtyp.com/storage v0.2.9
 	webtyp.com/time v0.6.8
-	webtyp.com/view v0.6.107
+	webtyp.com/view v0.6.113
 	webtyp.com/widget v0.6.59
 )
 
@@ -46,7 +46,7 @@ require (
 	webtyp.com/css v0.4.38 // indirect
 	webtyp.com/definitioncheck v0.0.3 // indirect
 	webtyp.com/escape v0.1.0 // indirect
-	webtyp.com/events v0.1.15 // indirect
+	webtyp.com/events v0.1.17 // indirect
 	webtyp.com/fetch v0.1.34 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
@@ -59,7 +59,7 @@ require (
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/pwa v0.2.24 // indirect
 	webtyp.com/securityevent v0.0.2 // indirect
-	webtyp.com/sse v0.2.66 // indirect
+	webtyp.com/sse v0.2.70 // indirect
 	webtyp.com/unixid v0.3.1 // indirect
 	webtyp.com/widgetstyle v0.0.2 // indirect
 )
@@ -75,3 +75,9 @@ replace webtyp.com/buildassets => ../../buildassets
 replace webtyp.com/dom => ../../dom
 
 replace webtyp.com/components => ../../components
+
+replace webtyp.com/router => ../../router
+
+replace webtyp.com/crud => ../../crud
+
+replace webtyp.com/rpc => ../../rpc
