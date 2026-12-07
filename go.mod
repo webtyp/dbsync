@@ -12,7 +12,7 @@ require (
 	webtyp.com/fetch v0.1.34
 	webtyp.com/fmt v1.0.5
 	webtyp.com/html v0.0.36
-	webtyp.com/idempotency v0.1.24
+	webtyp.com/idempotency v0.1.25
 	webtyp.com/json v0.5.40
 	webtyp.com/lang v0.1.24
 	webtyp.com/model v0.2.30
