@@ -6,7 +6,7 @@ require (
 	webtyp.com/changelog v0.2.50
 	webtyp.com/components v0.8.94
 	webtyp.com/crud v0.0.34
-	webtyp.com/css v0.4.38
+	webtyp.com/css v0.4.39
 	webtyp.com/ddl v0.0.62
 	webtyp.com/dom v0.13.38
 	webtyp.com/fetch v0.1.34
