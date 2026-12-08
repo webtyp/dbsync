@@ -16,7 +16,7 @@ require (
 	webtyp.com/outbox v0.1.51
 	webtyp.com/router v0.5.22
 	webtyp.com/rpc v0.2.45
-	webtyp.com/server v0.2.150
+	webtyp.com/server v0.2.157
 	webtyp.com/storage v0.2.9
 	webtyp.com/time v0.6.8
 	webtyp.com/view v0.6.118
