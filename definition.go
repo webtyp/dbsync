@@ -14,7 +14,9 @@ var StateModel = model.Definition{
 		{Name: "replica", Type: model.Int()},
 		{Name: "cursor", Type: model.Int()}, // using Int for int64
 		{Name: "epoch", Type: model.Text()},
-		{Name: "last_minted", Type: model.Int()}, // using Int for int64
+		{Name: "last_minted", Type: model.Int()},   // using Int for int64
+		{Name: "refreshed_on", Type: model.Text()}, // the zone's date of the last daily copy ("2026-12-09")
+		{Name: "clock_offset", Type: model.Int()}, // nanoseconds the server's clock is ahead of this machine's (D25)
 	},
 }
 
@@ -27,6 +29,27 @@ var TouchedModel = model.Definition{
 		{Name: "table_name", Type: model.Text()},
 		{Name: "row_id", Type: model.Text()},
 		{Name: "created_at", Type: model.NanoTime()},
+	},
+}
+
+// FileSend is a queued write that uploads a file: the outbox mutation holds the file bytes as its payload, this row
+// the record's fields as the query to send with them. Local only, dbsync_file_send.
+var FileSendModel = model.Definition{
+	Name: "dbsync_file_send",
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}}, // the outbox mutation id
+		{Name: "query", Type: model.Text()},
+	},
+}
+
+// Signature is the signature of a queued write: the header the sender adds when it delivers it (D14,
+// auth/devicepermit). Local only, dbsync_signature.
+var SignatureModel = model.Definition{
+	Name: "dbsync_signature",
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}}, // the outbox mutation id
+		{Name: "header", Type: model.Text()},
+		{Name: "value", Type: model.Text()},
 	},
 }
 

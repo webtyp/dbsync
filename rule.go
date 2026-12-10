@@ -10,6 +10,10 @@ import (
 // DefaultPrefix is where the server side is mounted.
 const DefaultPrefix = "/api/dbsync"
 
+// EventsPath is where the server tells devices that something changed (SSE, unnamed frames, no data): on each message
+// the device calls Client.Sync.
+const EventsPath = DefaultPrefix + routeEvents
+
 // Rule declares one table that devices keep locally, and which of its rows a user receives.
 type Rule struct {
 	// Model returns a fresh instance of the table's model (the same factory given to changelog.New).

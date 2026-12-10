@@ -109,7 +109,7 @@ func (s *Server) register(ctx router.Context) {
 }
 
 func (s *Server) head(ctx router.Context) {
-	ctx.Encode(&headWire{epoch: s.epoch, head: s.cfg.Log.Head()})
+	ctx.Encode(&headWire{epoch: s.epoch, head: s.cfg.Log.Head(), now: int64(s.cfg.Now())})
 }
 
 func (s *Server) snapshot(ctx router.Context) {
@@ -165,6 +165,11 @@ func (s *Server) pull(ctx router.Context) {
 	limit, err := pageLimit(ctx)
 	if err != nil {
 		fail(ctx, statusBadRequest, err)
+		return
+	}
+	if cursor < s.cfg.Log.Floor() {
+		// The log forgot deletions this device has not pulled (D24): it copies its tables again.
+		ctx.Encode(&pullWire{epoch: s.epoch, head: s.cfg.Log.Head(), cursor: cursor, recopy: true})
 		return
 	}
 	head := s.cfg.Log.Head()

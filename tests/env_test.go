@@ -1,5 +1,3 @@
-//go:build !wasm
-
 package tests
 
 import (
@@ -103,7 +101,7 @@ func (o *Other) Item() model.Item {
 func noteFactory() model.Model  { return &Note{} }
 func otherFactory() model.Model { return &Other{} }
 
-var tables = []func() model.Model{noteFactory}
+var tables = []func() model.Model{noteFactory, photoFactory}
 
 // notes is the offline module. On the server (server == true) it refuses the texts "taken"
 // (create) and "locked" (update), as a real server refuses what a device could not know.
@@ -171,11 +169,14 @@ type server struct {
 	calls  atomic.Int32
 	scope  func(string) ([]storage.Condition, error)
 	fields func(string) ([]string, error)
+	files  fileStore // the app's files store (crud.SetDefaultFiles)
 
 	fail503 atomic.Bool // answer 503 to create_note
 	noAuth  bool        // do not set UserID
 	mu      sync.Mutex
-	hits    []string // request paths seen
+	hits    []string                // request paths seen
+	inspect func(req *http.Request) // optional: sees every request before the router (read under mu)
+	clock   func() wtime.Nano       // the server's clock; now unless a test moves it
 	addr    string
 	ts      *httptest.Server
 	url     string
@@ -188,11 +189,11 @@ func ownerScope(u string) ([]storage.Condition, error) {
 func newServer(t *testing.T) *server {
 	t.Helper()
 	raw := mem.New()
-	log, err := changelog.New(raw.(changelog.TxConn), noteFactory, otherFactory)
+	log, err := changelog.New(raw.(changelog.TxConn), noteFactory, otherFactory, photoFactory)
 	if err != nil {
 		t.Fatalf("changelog.New: %v", err)
 	}
-	s := &server{t: t, log: log, db: orm.New(log), scope: ownerScope}
+	s := &server{t: t, log: log, db: orm.New(log), scope: ownerScope, files: serverFiles(t), clock: now}
 	s.freshIdempotency()
 	s.start()
 	t.Cleanup(s.stop)
@@ -213,7 +214,7 @@ func (s *server) handler() http.Handler {
 	r.Configure(mock.Config{
 		Authn: func(next router.HandlerFunc) router.HandlerFunc {
 			return func(ctx router.Context) {
-				if !s.noAuth {
+				if !s.noAuth || ctx.GetHeader(permitHeader) != "" { // permitHeader: tests/signature_test.go
 					ctx.SetUserID(userID)
 				}
 				next(ctx)
@@ -222,15 +223,15 @@ func (s *server) handler() http.Handler {
 		Authorize: allow,
 	})
 	r.Use(s.idem.Middleware()) // before mounting the routes
-	if err := rpc.Mount(r, rpc.DefaultPrefix, nil, nil, nil, &notes{db: s.db, ids: &testIDs{}, server: true, calls: &s.calls}); err != nil {
+	if err := rpc.Mount(r, rpc.DefaultPrefix, nil, nil, nil, &notes{db: s.db, ids: &testIDs{}, server: true, calls: &s.calls}, &album{db: s.db, ids: &testIDs{}}); err != nil {
 		s.t.Fatalf("rpc.Mount: %v", err)
 	}
 	syncSrv, err := dbsync.NewServer(dbsync.ServerConfig{
 		DB:        s.db,
 		Log:       s.log,
-		Rules:     []dbsync.Rule{{Model: noteFactory, Resource: "note", Scope: s.scope, Fields: s.fields}},
+		Rules:     []dbsync.Rule{{Model: noteFactory, Resource: "note", Scope: s.scope, Fields: s.fields}, {Model: photoFactory, Resource: "photo"}},
 		Authorize: allow,
-		Now:       now,
+		Now:       func() wtime.Nano { return s.clock() },
 	})
 	if err != nil {
 		s.t.Fatalf("dbsync.NewServer: %v", err)
@@ -241,7 +242,11 @@ func (s *server) handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		s.mu.Lock()
 		s.hits = append(s.hits, req.URL.Path)
+		inspect := s.inspect
 		s.mu.Unlock()
+		if inspect != nil {
+			inspect(req)
+		}
 		if s.fail503.Load() && req.URL.Path == pathCreateNote {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
@@ -304,6 +309,11 @@ func (s *server) put(n *Note) {
 	}
 }
 
+// fakePersister answers what the browser would to navigator.storage.persist().
+type fakePersister struct{ granted bool }
+
+func (p fakePersister) Persist() (bool, error) { return p.granted, nil }
+
 type fakeLock struct{ free bool }
 
 func (l fakeLock) TryLock(string) (bool, error) { return l.free, nil }
@@ -323,14 +333,15 @@ func config(s *server, local storage.Conn, lock dbsync.TabLock) dbsync.ClientCon
 		Remote: rpc.NewCaller(s.url),
 		Origin: s.url,
 		Tables: tables,
-		Modules: func(db *orm.DB, _ model.IDGenerator) ([]crud.Module, error) {
-			return []crud.Module{&notes{db: db, ids: &testIDs{}}}, nil
+		Modules: func(db *orm.DB, ids model.IDGenerator) ([]crud.Module, error) {
+			return []crud.Module{&notes{db: db, ids: &testIDs{}}, &album{db: db, ids: ids}}, nil
 		},
-		TenantID: "t1",
-		UserID:   userID,
-		Now:      now,
-		Lock:     lock,
-		Records:  view.NewRecords(),
+		TenantID:  "t1",
+		UserID:    userID,
+		Now:       now,
+		Lock:      lock,
+		Persister: fakePersister{granted: true},
+		Records:   view.NewRecords(),
 	}
 }
 

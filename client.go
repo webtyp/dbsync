@@ -39,7 +39,19 @@ type ClientConfig struct {
 	TenantID string
 	UserID   string // the signed-in user (offline: the cached session)
 	Now      func() wtime.Nano
-	Lock     TabLock // nil = browser Web Locks (wasm); tests pass a fake
+	Lock TabLock // required: dbsync/frontend.TabLock{} in the browser; tests pass a fake
+	// Persister keeps the local database when the disk runs short: dbsync/frontend.Persister{} in the browser; tests
+	// pass a fake. Required.
+	Persister Persister
+	// Signer signs every write when it is written, so the server accepts it later without a session (D14:
+	// auth/devicepermit/frontend.Signer). Optional: nil = writes are delivered only with a session.
+	Signer Signer
+
+	// Daily lists the tables copied again from the server once a day (the first sync of each date in Zone): the
+	// rows that left the user's scope with the passing of time (yesterday's agenda) leave the device. They are also copied again in the sync that pulls a change of any of them: a row enters or leaves through another row (a patient through today's booking). Optional.
+	Daily []func() model.Model
+	// Zone is the installation's clock that says when a day starts; required when Daily lists a table.
+	Zone *wtime.Zone
 
 	// Records is the page's shared copy (view.NewRecords()); every pulled row is put
 	// there too, so the screens showing it change at once. Required.
@@ -51,22 +63,38 @@ type TabLock interface {
 	TryLock(name string) (bool, error)
 }
 
+// Persister asks the browser to keep this site's data when the disk runs short. Without it Chrome and Edge may delete
+// the local database, and with it every write not delivered yet.
+type Persister interface {
+	// Persist answers whether the browser promised to keep the data.
+	Persist() (bool, error)
+}
+
+// Signer signs one queued write as it will be sent: the method and path of its operation (rpc.Route), the query of a
+// file upload ("" otherwise), its idempotency key (the mutation id) and its body. header and value travel with the
+// write when it is delivered. done runs once, from any goroutine.
+type Signer interface {
+	Sign(method, path, query, key string, body []byte, done func(header, value string, err error))
+}
+
 // Status is what a connection indicator shows.
 type Status struct {
-	Online   bool // the last request to the server got an HTTP answer (any status)
-	Pending  int  // queued writes not delivered yet
-	Rejected int  // writes the server refused (the conflict tray)
+	Online    bool       // the last request to the server got an HTTP answer (any status)
+	Pending   int        // queued writes not delivered yet
+	Rejected  int        // writes the server refused (the conflict tray)
+	LastSync  wtime.Nano // when a sync last finished with nothing pending; 0 = never in this tab
+	Persisted bool       // the browser promised to keep the local database
 }
 
 // LocalModels returns one instance of each app table plus dbsync's own local tables
-// (dbsync_state, dbsync_touched, outbox_mutation, change_log): pass them to the local database
+// (dbsync_state, dbsync_touched, dbsync_file_send, dbsync_signature, outbox_mutation, change_log, record_version): pass them to the local database
 // constructor.
 func LocalModels(tables []func() model.Model) []model.Model {
-	out := make([]model.Model, 0, len(tables)+4)
+	out := make([]model.Model, 0, len(tables)+7)
 	for _, f := range tables {
 		out = append(out, f())
 	}
-	return append(out, &State{}, &Touched{}, &outbox.Mutation{}, &changelog.Change{})
+	return append(out, &State{}, &Touched{}, &FileSend{}, &Signature{}, &outbox.Mutation{}, &changelog.Change{}, &crud.Version{})
 }
 
 // Client is the sync engine of one browser profile.
@@ -81,15 +109,18 @@ type Client struct {
 
 	mu    sync.Mutex // one local write, pull page or revert at a time
 	state State
-	saved bool // the state row exists
+	saved      bool // the state row exists
+	dailyStale bool // a pulled page changed a Daily table: copy them again in this sync (D27)
 
-	online   atomic.Bool
-	explicit atomic.Bool
-	signal   chan struct{}
-	closed   chan struct{}
-	once     sync.Once
-	timerMu  sync.Mutex
-	timer    wtime.Timer
+	online    atomic.Bool
+	lastSync  atomic.Int64
+	persisted bool
+	explicit  atomic.Bool
+	signal    chan struct{}
+	closed    chan struct{}
+	once      sync.Once
+	timerMu   sync.Mutex
+	timer     wtime.Timer
 
 	statusMu  sync.Mutex
 	status    Status
@@ -115,19 +146,17 @@ func Open(cfg ClientConfig) (*Client, error) {
 		return nil, errUserRequired
 	case cfg.Records == nil:
 		return nil, errRecordsRequired
+	case len(cfg.Daily) > 0 && cfg.Zone == nil:
+		return nil, errZoneRequired
 	}
 	txc, ok := cfg.Local.(changelog.TxConn)
 	if !ok {
 		return nil, errLocalNeedsTx
 	}
-	lock := cfg.Lock
-	if lock == nil {
-		lock = defaultTabLock()
-	}
-	if lock == nil {
+	if cfg.Lock == nil {
 		return nil, errTabLockRequired
 	}
-	got, err := lock.TryLock(lockName)
+	got, err := cfg.Lock.TryLock(lockName)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +164,15 @@ func Open(cfg ClientConfig) (*Client, error) {
 		return nil, ErrAnotherTab
 	}
 
-	c := &Client{cfg: cfg, raw: orm.New(cfg.Local), signal: make(chan struct{}, 1), closed: make(chan struct{})}
+	if cfg.Persister == nil {
+		return nil, errPersisterRequired
+	}
+	persisted, err := cfg.Persister.Persist()
+	if err != nil {
+		return nil, err
+	}
+
+	c := &Client{cfg: cfg, raw: orm.New(cfg.Local), signal: make(chan struct{}, 1), closed: make(chan struct{}), persisted: persisted}
 	tracked := make([]changelog.NewModel, len(cfg.Tables))
 	for i, f := range cfg.Tables {
 		tracked[i] = f
@@ -165,6 +202,7 @@ func Open(cfg ClientConfig) (*Client, error) {
 		return nil, err
 	}
 	c.ids = &deviceIDs{gen: gen, last: c.state.LastMinted}
+	gen.Correct(c.state.ClockOffset) // the difference measured last time: right from the first id, also offline
 
 	mods, err := cfg.Modules(orm.New(c.localLog), c.ids)
 	if err != nil {
@@ -273,7 +311,7 @@ func (c *Client) saveState() error {
 }
 
 func (c *Client) refreshStatus() {
-	next := Status{Online: c.online.Load()}
+	next := Status{Online: c.online.Load(), LastSync: wtime.Nano(c.lastSync.Load()), Persisted: c.persisted}
 	next.Pending, _ = c.box.Pending()
 	if rej, err := c.box.Rejected(); err == nil {
 		next.Rejected = len(rej)
@@ -334,6 +372,12 @@ func (d *deviceIDs) NewID() string {
 		d.last = ts
 	}
 	return id
+}
+
+// correct applies the server's clock: the difference for the next ids, and the instant just seen.
+func (d *deviceIDs) correct(offset, seen int64) {
+	d.gen.Correct(offset)
+	d.gen.Observe(seen)
 }
 
 func (d *deviceIDs) lastMinted() int64 {

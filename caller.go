@@ -2,11 +2,13 @@ package dbsync
 
 import (
 	"webtyp.com/changelog"
+	"webtyp.com/fmt"
 	"webtyp.com/json"
 	"webtyp.com/model"
 	"webtyp.com/orm"
 	"webtyp.com/outbox"
 	"webtyp.com/router"
+	"webtyp.com/rpc"
 )
 
 // Caller is what the views of offline modules call: reads and writes run on the local database
@@ -25,7 +27,9 @@ func (o offlineCaller) Call(op router.Operation, args model.Encodable, into mode
 	}()
 }
 
-func (o offlineCaller) Dispatch(op router.Operation, args model.Encodable) { o.Call(op, args, nil, nil) }
+func (o offlineCaller) Dispatch(op router.Operation, args model.Encodable) {
+	o.Call(op, args, nil, nil)
+}
 
 func (c *Client) call(op router.Operation, args model.Encodable, into model.Decodable) error {
 	info, ok := c.op(op)
@@ -59,10 +63,6 @@ func (c *Client) write(op router.Operation, args model.Encodable, into model.Dec
 	if err := c.runLocal(op, args, into); err != nil {
 		return err
 	}
-	touched, err := c.localLog.Since(before, maxTouched)
-	if err != nil {
-		return err
-	}
 	payload := []byte(emptyObject)
 	if args != nil && !model.IsNil(args) {
 		payload = nil
@@ -70,24 +70,172 @@ func (c *Client) write(op router.Operation, args model.Encodable, into model.Dec
 			return err
 		}
 	}
+	_, err := c.queue(op, payload, "", before)
+	return err
+}
+
+// queue puts a write that already ran locally in the outbox, records the rows it touched since before and, with a
+// Signer, stores its signature; it returns the mutation id. query is what a file upload sends ("" otherwise).
+// Callers hold c.mu.
+func (c *Client) queue(op router.Operation, payload []byte, query string, before int64) (string, error) {
+	touched, err := c.localLog.Since(before, maxTouched)
+	if err != nil {
+		return "", err
+	}
 	id, err := c.box.Enqueue(outbox.Entry{Op: op.String(), Payload: payload})
 	if err != nil {
-		return err
+		return "", err
 	}
 	now := c.cfg.Now()
 	for _, t := range touched {
 		rec := &Touched{Id: c.ids.NewID(), MutationId: id, TableName: t.TableName, RowId: t.RowId, CreatedAt: now}
 		if err := c.raw.Create(rec); err != nil {
-			return err
+			return "", err
 		}
 	}
 	// Keep the local change log empty at rest: it only exists to tell which rows a write touched.
 	if len(touched) > 0 {
 		if err := c.raw.Delete(&changelog.Change{}, orm.Gt(changelog.Change_.Version, before)); err != nil {
-			return err
+			return "", err
 		}
 	}
-	return c.saveState()
+	if err := c.saveState(); err != nil {
+		return "", err
+	}
+	return id, c.sign(op, id, query, payload)
 }
+
+// sign stores the signature of mutation id when the app gave a Signer. A failure keeps the write queued: it is
+// delivered only with a session, and the caller is told. Callers hold c.mu.
+func (c *Client) sign(op router.Operation, id, query string, body []byte) error {
+	if c.cfg.Signer == nil {
+		return nil
+	}
+	method, path, ok := rpc.Route(op)
+	if !ok {
+		return errNotOfflineOp(op)
+	}
+	type signed struct {
+		header, value string
+		err           error
+	}
+	ch := make(chan signed, 1)
+	c.cfg.Signer.Sign(method, path, query, id, body, func(header, value string, err error) { ch <- signed{header, value, err} })
+	s := <-ch
+	if s.err != nil {
+		return errUnsigned(s.err)
+	}
+	return c.raw.Create(&Signature{Id: id, Header: s.header, Value: s.value})
+}
+
+// SendFile creates a record with a file on this device at once (the offline module keeps the file in the app's files
+// store) and queues the upload: when the server answers, the same record and file go to its normal endpoint with
+// the mutation id as Idempotency-Key. The record keeps the id this device gave it.
+func (o offlineCaller) SendFile(op router.Operation, fields model.Encodable, file []byte, into model.Decodable, done func(err error)) {
+	go func() {
+		err := o.c.sendFile(op, fields, file, into)
+		if err == nil {
+			o.c.wake()
+		}
+		if done != nil {
+			done(err)
+		}
+	}()
+}
+
+func (c *Client) sendFile(op router.Operation, fields model.Encodable, file []byte, into model.Decodable) error {
+	if _, ok := c.op(op); !ok {
+		return errNotOfflineOp(op)
+	}
+	local, ok := c.local.(router.FileSender)
+	if !ok {
+		return errNoLocalFiles
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	before := c.localLog.Head()
+	var runErr error
+	local.SendFile(op, fields, file, into, func(err error) { runErr = err }) // loopback answers synchronously
+	if runErr != nil {
+		return runErr
+	}
+	query, err := c.fileQuery(op, fields, before)
+	if err != nil {
+		return err
+	}
+	id, err := c.queue(op, file, query, before)
+	if id == "" {
+		return err
+	}
+	if createErr := c.raw.Create(&FileSend{Id: id, Query: query}); createErr != nil {
+		return createErr
+	}
+	return err // nil, or errUnsigned: queued, delivered only with a session
+}
+
+// fileQuery is the query the upload sends: the caller's fields plus the id this device gave the new record (the row
+// of op's entity the local write created), so the server stores the same id. Callers hold c.mu.
+func (c *Client) fileQuery(op router.Operation, fields model.Encodable, before int64) (string, error) {
+	query := ""
+	if fields != nil && !model.IsNil(fields) {
+		q, err := router.EncodeQuery(fields)
+		if err != nil {
+			return "", err
+		}
+		query = q
+	}
+	touched, err := c.localLog.Since(before, maxTouched)
+	if err != nil {
+		return "", err
+	}
+	f := factoryOf(c.cfg.Tables, op.Entity)
+	if f == nil {
+		return "", errFileTableNotSynced(op.Entity)
+	}
+	pk, err := pkName(f())
+	if err != nil {
+		return "", err
+	}
+	for _, t := range touched {
+		if t.TableName == op.Entity {
+			return withParam(query, pk, t.RowId), nil
+		}
+	}
+	return "", errFileRowNotCreated(op.Entity)
+}
+
+// withParam sets name=value in query, replacing the pair the fields already wrote (an empty id, for instance).
+func withParam(query, name, value string) string {
+	out := ""
+	for _, pair := range fmt.Convert(query).Split("&") {
+		if pair == "" || pair == name || fmt.HasPrefix(pair, name+"=") {
+			continue
+		}
+		out += pair + "&"
+	}
+	return out + name + "=" + router.QueryEscape(value)
+}
+
+// FetchFile answers from this device first (a file this device created, or one it already holds); a file only the
+// server has is downloaded from it, never stored here.
+func (o offlineCaller) FetchFile(op router.Operation, id string, done func(file []byte, mime string, err error)) {
+	go func() {
+		if local, ok := o.c.local.(router.FileFetcher); ok {
+			var file []byte
+			var mime string
+			var localErr error
+			local.FetchFile(op, id, func(f []byte, m string, err error) { file, mime, localErr = f, m, err })
+			if localErr == nil {
+				done(file, mime, nil)
+				return
+			}
+		}
+		o.c.cfg.Remote.FetchFile(op, id, done)
+	}()
+}
+
+var _ router.FileSender = offlineCaller{}
+var _ router.FileFetcher = offlineCaller{}
 
 const emptyObject = "{}"

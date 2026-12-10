@@ -4,7 +4,6 @@ package dbsync
 
 import (
 	"webtyp.com/model"
-	"webtyp.com/orm"
 	"webtyp.com/time"
 )
 
@@ -14,13 +13,15 @@ type State struct {
 	Cursor int64
 	Epoch string
 	LastMinted int64
+	RefreshedOn string
+	ClockOffset int64
 }
 
 func (m *State) ModelName() string { return "dbsync_state" }
 
 func (m *State) Schema() []model.Field { return StateModel.Fields }
 
-func (m *State) Pointers() []any { return []any{&m.Id, &m.Replica, &m.Cursor, &m.Epoch, &m.LastMinted} }
+func (m *State) Pointers() []any { return []any{&m.Id, &m.Replica, &m.Cursor, &m.Epoch, &m.LastMinted, &m.RefreshedOn, &m.ClockOffset} }
 
 func (m *State) IsNil() bool { return m == nil }
 
@@ -30,6 +31,8 @@ func (m *State) EncodeFields(w model.FieldWriter) {
 	w.Int("cursor", m.Cursor)
 	w.String("epoch", m.Epoch)
 	w.Int("last_minted", m.LastMinted)
+	w.String("refreshed_on", m.RefreshedOn)
+	w.Int("clock_offset", m.ClockOffset)
 }
 
 func (m *State) DecodeFields(r model.FieldReader) {
@@ -38,6 +41,8 @@ func (m *State) DecodeFields(r model.FieldReader) {
 	if v, ok := r.Int("cursor"); ok { m.Cursor = v }
 	if v, ok := r.String("epoch"); ok { m.Epoch = v }
 	if v, ok := r.Int("last_minted"); ok { m.LastMinted = v }
+	if v, ok := r.String("refreshed_on"); ok { m.RefreshedOn = v }
+	if v, ok := r.Int("clock_offset"); ok { m.ClockOffset = v }
 }
 
 type StateList []*State
@@ -62,29 +67,16 @@ var State_ = struct {
 	Cursor string
 	Epoch string
 	LastMinted string
+	RefreshedOn string
+	ClockOffset string
 }{
 	Id: "id",
 	Replica: "replica",
 	Cursor: "cursor",
 	Epoch: "epoch",
 	LastMinted: "last_minted",
-}
-
-func ReadOneState(qb *orm.QB, model *State) (*State, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllState(qb *orm.QB) (StateList, error) {
-	var results StateList
-	err := qb.ReadAll(
-		func() model.Model { return &State{} },
-		func(m model.Model) { results = append(results, m.(*State)) },
-	)
-	return results, err
+	RefreshedOn: "refreshed_on",
+	ClockOffset: "clock_offset",
 }
 
 type Touched struct {
@@ -149,21 +141,103 @@ var Touched_ = struct {
 	CreatedAt: "created_at",
 }
 
-func ReadOneTouched(qb *orm.QB, model *Touched) (*Touched, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
+type FileSend struct {
+	Id string
+	Query string
 }
 
-func ReadAllTouched(qb *orm.QB) (TouchedList, error) {
-	var results TouchedList
-	err := qb.ReadAll(
-		func() model.Model { return &Touched{} },
-		func(m model.Model) { results = append(results, m.(*Touched)) },
-	)
-	return results, err
+func (m *FileSend) ModelName() string { return "dbsync_file_send" }
+
+func (m *FileSend) Schema() []model.Field { return FileSendModel.Fields }
+
+func (m *FileSend) Pointers() []any { return []any{&m.Id, &m.Query} }
+
+func (m *FileSend) IsNil() bool { return m == nil }
+
+func (m *FileSend) EncodeFields(w model.FieldWriter) {
+	w.String("id", m.Id)
+	w.String("query", m.Query)
+}
+
+func (m *FileSend) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
+	if v, ok := r.String("query"); ok { m.Query = v }
+}
+
+type FileSendList []*FileSend
+
+func (s *FileSendList) Len() int             { return len(*s) }
+func (s *FileSendList) At(i int) model.Fielder { return (*s)[i] }
+func (s *FileSendList) Append() model.Fielder  { v := &FileSend{}; *s = append(*s, v); return v }
+func (s *FileSendList) IsNil() bool          { return s == nil }
+func (s *FileSendList) EncodeFields(_ model.FieldWriter) {}
+func (s *FileSendList) DecodeFields(_ model.FieldReader) {}
+
+func (m *FileSend) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*FileSend) Allow() model.Action     { return FileSendModel.Allow }
+func (*FileSendList) Allow() model.Action { return FileSendModel.Allow }
+
+var FileSend_ = struct {
+	Id string
+	Query string
+}{
+	Id: "id",
+	Query: "query",
+}
+
+type Signature struct {
+	Id string
+	Header string
+	Value string
+}
+
+func (m *Signature) ModelName() string { return "dbsync_signature" }
+
+func (m *Signature) Schema() []model.Field { return SignatureModel.Fields }
+
+func (m *Signature) Pointers() []any { return []any{&m.Id, &m.Header, &m.Value} }
+
+func (m *Signature) IsNil() bool { return m == nil }
+
+func (m *Signature) EncodeFields(w model.FieldWriter) {
+	w.String("id", m.Id)
+	w.String("header", m.Header)
+	w.String("value", m.Value)
+}
+
+func (m *Signature) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
+	if v, ok := r.String("header"); ok { m.Header = v }
+	if v, ok := r.String("value"); ok { m.Value = v }
+}
+
+type SignatureList []*Signature
+
+func (s *SignatureList) Len() int             { return len(*s) }
+func (s *SignatureList) At(i int) model.Fielder { return (*s)[i] }
+func (s *SignatureList) Append() model.Fielder  { v := &Signature{}; *s = append(*s, v); return v }
+func (s *SignatureList) IsNil() bool          { return s == nil }
+func (s *SignatureList) EncodeFields(_ model.FieldWriter) {}
+func (s *SignatureList) DecodeFields(_ model.FieldReader) {}
+
+func (m *Signature) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*Signature) Allow() model.Action     { return SignatureModel.Allow }
+func (*SignatureList) Allow() model.Action { return SignatureModel.Allow }
+
+var Signature_ = struct {
+	Id string
+	Header string
+	Value string
+}{
+	Id: "id",
+	Header: "header",
+	Value: "value",
 }
 
 type Replica struct {
@@ -221,22 +295,5 @@ var Replica_ = struct {
 	Number: "number",
 	UserId: "user_id",
 	CreatedAt: "created_at",
-}
-
-func ReadOneReplica(qb *orm.QB, model *Replica) (*Replica, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllReplica(qb *orm.QB) (ReplicaList, error) {
-	var results ReplicaList
-	err := qb.ReadAll(
-		func() model.Model { return &Replica{} },
-		func(m model.Model) { results = append(results, m.(*Replica)) },
-	)
-	return results, err
 }
 

@@ -24,8 +24,9 @@ syncSrv.MountAPI(srv.Router())
 
 // browser (call Open from the composition root, never from a JavaScript event callback: it blocks)
 local, _ := indexdb.New("app", dbsync.LocalModels(config.SyncTables())...)
-client, err := dbsync.Open(dbsync.ClientConfig{Local: local, Remote: rpc.NewCaller(""), Tables: config.SyncTables(), Modules: config.OfflineModules, TenantID: t, UserID: u, Now: now, Records: records})
+client, err := dbsync.Open(dbsync.ClientConfig{Local: local, Remote: rpc.NewCaller(""), Tables: config.SyncTables(), Modules: config.OfflineModules, Daily: []func() model.Model{agendaFactory}, Zone: &zone, /* copied again on the first sync of each date */ TenantID: t, UserID: u, Now: now, Records: records})
 // views of offline modules get client.Caller(); forms get client.IDs(); the SSE reconnect calls client.Sync()
+// A screen that uploads asks client.Caller().(router.FileSender): the file is kept on the device by the app's files store (crud.SetDefaultFiles) and uploaded when the server answers, with the same id.
 // the server announces the head over SSE at /sync/events; the timer is the fallback.
 ```
 
@@ -59,23 +60,16 @@ func SyncRules() []dbsync.Rule {
 | `migrate.Migrate` | server | creates `dbsync_replica` with `ddl.Sync` ([flow](https://github.com/webtyp/ddl/blob/main/docs/diagrams/SYNC_FLOW.md)) |
 | `LocalModels(tables)` | browser | every table the local database must have |
 | `Open(ClientConfig)` | browser | tab lock, replica number, first copy, background sync |
+| `ClientConfig.Signer` | browser | optional: signs each write when it is written so the server accepts it later without a session — `auth/devicepermit/frontend.Signer` |
+| `Deliver(local, remote, now)` | browser | sends another person's queued writes on this device with their signatures, no tab lock, no session |
+| `EventsPath` | browser | SSE path where the server announces changes (`Client.Sync` on each frame) |
 | `Client.Caller()` / `IDs()` | browser | what views and forms use; callers dispatch typed `router.Operation` |
 | `Client.Sync()` / `Status()` / `OnStatus(fn)` | browser | sync now; the connection indicator |
 | `Client.Rejected()` / `Dismiss(id)` | browser | the conflict tray |
 | `ErrAnotherTab`, `ErrFirstRunNeedsServer` | browser | the two errors an app shows to the user |
 
-## Showing it to the person
+## What the person sees
 
-`webtyp.com/dbsync/ui` (browser only; the engine never imports it) has the two things a person
-sees. The app puts the indicator in the header slot of `platformd.Platform`:
+The connection state is the module's bubble in `layout/platformd` (`Warning` while changes wait on the device, `Error` when the server refused one), read from `Client.Status()` and `Client.OnStatus`; the refused writes are `Client.Rejected()`.
 
-```go
-import "webtyp.com/dbsync/ui"
-
-Status: func() Component { return ui.Indicator(client) },
-```
-
-The indicator says "Online" or "Offline" with two counts: writes waiting to be sent and writes the
-server refused. Clicking it opens the conflict tray (`ui.Tray(client)`), which lists each refused
-write with the server's reason and a Dismiss button. Build each one once per page: each subscribes
-to `OnStatus`. Their styles come from `ui.RenderCSS()`.
+The device measures and keeps its clock difference with `/head` (`dbsync_state.clock_offset`), so minted ids follow the server's time even offline.

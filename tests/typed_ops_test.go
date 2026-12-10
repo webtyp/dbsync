@@ -1,5 +1,3 @@
-//go:build !wasm
-
 package tests
 
 import (
@@ -13,7 +11,8 @@ import (
 
 func queued(t *testing.T, d *device) outbox.MutationList {
 	t.Helper()
-	list, err := outbox.ReadAllMutation(d.db.Query(&outbox.Mutation{}))
+	var list outbox.MutationList
+	err := d.db.Query(&outbox.Mutation{}).ReadList(&list)
 	if err != nil {
 		t.Fatalf("read the queue: %v", err)
 	}

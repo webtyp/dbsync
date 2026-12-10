@@ -23,7 +23,9 @@ const (
 	keyReplica = "replica"
 	keyEpoch   = "epoch"
 	keyHead    = "head"
+	keyNow     = "now"
 	keyCursor  = "cursor"
+	keyRecopy  = "recopy"
 	keyRows    = "rows"
 	keyNext    = "next"
 	keyChanges = "changes"
@@ -53,12 +55,14 @@ func (w *replicaWire) DecodeFields(r model.FieldReader) {
 type headWire struct {
 	epoch string
 	head  int64
+	now   int64
 }
 
 func (w *headWire) IsNil() bool { return w == nil }
 func (w *headWire) EncodeFields(o model.FieldWriter) {
 	o.String(keyEpoch, w.epoch)
 	o.Int(keyHead, w.head)
+	o.Int(keyNow, w.now)
 }
 func (w *headWire) DecodeFields(r model.FieldReader) {
 	if v, ok := r.String(keyEpoch); ok {
@@ -66,6 +70,9 @@ func (w *headWire) DecodeFields(r model.FieldReader) {
 	}
 	if v, ok := r.Int(keyHead); ok {
 		w.head = v
+	}
+	if v, ok := r.Int(keyNow); ok {
+		w.now = v
 	}
 }
 
@@ -147,6 +154,7 @@ type pullWire struct {
 	epoch   string
 	head    int64
 	cursor  int64
+	recopy  bool // the log forgot deletions after cursor: copy every table again
 	changes []*changeWire
 }
 
@@ -155,6 +163,7 @@ func (w *pullWire) EncodeFields(o model.FieldWriter) {
 	o.String(keyEpoch, w.epoch)
 	o.Int(keyHead, w.head)
 	o.Int(keyCursor, w.cursor)
+	o.Bool(keyRecopy, w.recopy)
 	a := o.Array(keyChanges, len(w.changes))
 	for _, c := range w.changes {
 		a.Object(c)
@@ -165,6 +174,7 @@ func (w *pullWire) DecodeFields(r model.FieldReader) {
 	w.epoch, _ = r.String(keyEpoch)
 	w.head, _ = r.Int(keyHead)
 	w.cursor, _ = r.Int(keyCursor)
+	w.recopy, _ = r.Bool(keyRecopy)
 	if a, ok := r.Array(keyChanges); ok {
 		for i := 0; i < a.Len(); i++ {
 			c := &changeWire{tables: w.tables}

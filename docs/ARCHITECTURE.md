@@ -15,6 +15,10 @@
 
 The server announces the head over SSE at `/sync/events` without any data payload. This acts as a nudge for the client to sync, while `/pull` continues to enforce who sees what based on the rules.
 
+## One device, several people
+
+Each person has their own local database on a device. One tab owns the device (`dbsync/frontend.TabLock`) and delivers the other people's queues with `dbsync.Deliver`, carrying each write's signature and needing no session.
+
 ## Write → queue → push → pull
 
 ```mermaid
@@ -34,6 +38,7 @@ sequenceDiagram
     C->>D: GET /pull?cursor=c (only when nothing is pending)
     D-->>C: changes (rows in the user's scope), cursor, head
     C->>L: apply rows directly (never queued)
+    Note over C,L: Sync loop order: epoch check -> push (files via SendFileKeyed + dbsync_file_send) -> undo refused -> pull (when pending == 0) -> daily copy -> LastSync -> prune (also orphaned dbsync_file_send)
 ```
 
 ## Reject → undo
@@ -67,6 +72,7 @@ sequenceDiagram
   client resend what it delivered in the last 10 minutes; the idempotency store answers what the
   server already has.
 - **An operation is a typed `router.Operation`; the queue stores its text** (`Operation.String()`, e.g. `notes.note.create`) and the sender parses it back with `router.ParseOperation`. A row queued in the old format (`notes.note_c`) cannot be parsed: it is rejected and shows in the conflict tray with its text, and nothing is sent.
+- **A signed write travels with its signature.** With a `ClientConfig.Signer`, each write is signed when it is written; the signature is stored in `dbsync_signature` beside the mutation, the sender adds it with `rpc.Caller.WithHeader`, and `prune` removes it with the mutation.
 - **Operations without `Requires` are not offline.** Only declared actions are classified: exactly
   `model.Read` = read; any other action = write.
 - **Columns by user.** `Rule.Fields(userID)` narrows the columns a user receives (minimisation:
@@ -84,18 +90,12 @@ sequenceDiagram
   browser's own network timeout (dbsync's own requests time out after 10 s).
 - `Since` keeps one entry per row: rows changed many times travel once, with their latest state.
 
-## Showing it to the person
+## What the person sees
 
-`webtyp.com/dbsync/ui` (browser only; the engine never imports it) has the two things a person
-sees. The app puts the indicator in the header slot of `platformd.Platform`:
+The connection state is the module's bubble in `layout/platformd` (`Warning` while changes wait on the device, `Error` when the server refused one), read from `Client.Status()` and `Client.OnStatus`; the refused writes are `Client.Rejected()`.
 
-```go
-import "webtyp.com/dbsync/ui"
+## Retention and recopy
 
-Status: func() Component { return ui.Indicator(client) },
-```
+A cursor below `Log.Floor()` receives `recopy`: the device copies every table again (the same `replaceTable` step as daily tables) and continues from `head`. `prune` also deletes the device's `crud.Version` rows older than the redelivery window.
 
-The indicator says "Online" or "Offline" with two counts: writes waiting to be sent and writes the
-server refused. Clicking it opens the conflict tray (`ui.Tray(client)`), which lists each refused
-write with the server's reason and a Dismiss button. Build each one once per page: each subscribes
-to `OnStatus`. Their styles come from `ui.RenderCSS()`.
+Daily tables are also copied again in the sync that pulls a change of any of them: a row enters or leaves through another row (a patient through today's booking).

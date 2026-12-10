@@ -2,6 +2,8 @@ package dbsync
 
 import (
 	"errors"
+
+	"webtyp.com/crud"
 	"webtyp.com/fetch"
 	"webtyp.com/fmt"
 	"webtyp.com/idempotency"
@@ -59,7 +61,11 @@ func (c *Client) sync(explicit bool) {
 		c.box.RetryNow()
 	}
 	var h headWire
+	sent := wtime.NowNano()
 	if status, _ := c.request(fetch.Get, routeHead, &h); status != statusOK {
+		return
+	}
+	if err := c.observeServer(sent, wtime.NowNano(), h.now); err != nil {
 		return
 	}
 	if err := c.checkEpoch(h.epoch); err != nil {
@@ -77,6 +83,10 @@ func (c *Client) sync(explicit bool) {
 	if err := c.pull(); err != nil {
 		return
 	}
+	if err := c.refreshDaily(); err != nil {
+		return
+	}
+	c.lastSync.Store(int64(c.cfg.Now()))
 	c.prune()
 }
 
@@ -106,8 +116,20 @@ func (s sender) Send(m *outbox.Mutation) outbox.Result {
 		// A row queued before operations were typed: refuse it loudly, the person sees it in the tray.
 		return outbox.Result{Verdict: outbox.Rejected, Reason: err.Error()}
 	}
+	file, err := s.c.fileSend(m.Id)
+	if err != nil {
+		return outbox.Result{Verdict: outbox.Retry, Reason: err.Error()}
+	}
+	remote, err := s.c.remoteFor(m.Id)
+	if err != nil {
+		return outbox.Result{Verdict: outbox.Retry, Reason: err.Error()}
+	}
 	ch := make(chan error, 1)
-	s.c.cfg.Remote.CallKeyed(op, m.Id, m.Payload, nil, func(err error) { ch <- err })
+	if file != nil {
+		remote.SendFileKeyed(op, m.Id, file.Query, m.Payload, nil, func(err error) { ch <- err })
+	} else {
+		remote.CallKeyed(op, m.Id, m.Payload, nil, func(err error) { ch <- err })
+	}
 	err = <-ch
 	if err == nil {
 		s.c.online.Store(true)
@@ -124,6 +146,32 @@ func (s sender) Send(m *outbox.Mutation) outbox.Result {
 		reason = e.Body
 	}
 	return outbox.Result{Verdict: verdict(e), Reason: reason}
+}
+
+// remoteFor is the caller that delivers mutation id: with its signature when it was signed.
+func (c *Client) remoteFor(id string) (*rpc.Caller, error) {
+	sig := &Signature{}
+	err := c.raw.Query(sig).Where(Signature_.Id).Eq(id).ReadOne()
+	if orm.IsNotFound(err) {
+		return c.cfg.Remote, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return c.cfg.Remote.WithHeader(sig.Header, sig.Value), nil
+}
+
+// fileSend is the upload row of mutation id, nil when the mutation is not a file upload.
+func (c *Client) fileSend(id string) (*FileSend, error) {
+	f := &FileSend{}
+	err := c.raw.Query(f).Where(FileSend_.Id).Eq(id).ReadOne()
+	if orm.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return f, nil
 }
 
 // verdict: no answer, still running, auth, throttling and server errors are retried; any other
@@ -149,7 +197,8 @@ func (c *Client) revertRejected() error {
 		return err
 	}
 	for _, m := range rejected {
-		touched, err := ReadAllTouched(c.raw.Query(&Touched{}).Where(Touched_.MutationId).Eq(m.Id))
+		var touched TouchedList
+		err := c.raw.Query(&Touched{}).Where(Touched_.MutationId).Eq(m.Id).ReadList(&touched)
 		if err != nil {
 			return err
 		}
@@ -199,6 +248,9 @@ func (c *Client) pull() error {
 			c.wake()
 			return err
 		}
+		if w.recopy {
+			return c.recopy(w.head)
+		}
 		if err := c.applyPage(w); err != nil {
 			return err
 		}
@@ -219,6 +271,9 @@ func (c *Client) applyPage(w *pullWire) error {
 		f := factoryOf(c.cfg.Tables, ch.table)
 		if f == nil {
 			continue
+		}
+		if factoryOf(c.cfg.Daily, ch.table) != nil {
+			c.dailyStale = true
 		}
 		var err error
 		if ch.op == opUpsert && ch.row != nil {
@@ -264,6 +319,7 @@ func (c *Client) applyPage(w *pullWire) error {
 // copying (changes made meanwhile are pulled again: applying them twice is harmless).
 func (c *Client) bootstrap() error {
 	var h headWire
+	sent := wtime.NowNano()
 	status, err := c.request(fetch.Get, routeHead, &h)
 	if status == 0 {
 		return ErrFirstRunNeedsServer
@@ -271,49 +327,16 @@ func (c *Client) bootstrap() error {
 	if err != nil {
 		return err
 	}
+	if err := c.observeServer(sent, wtime.NowNano(), h.now); err != nil {
+		return err
+	}
 	for _, f := range c.cfg.Tables {
-		table := f().ModelName()
-		after := ""
-		for {
-			w := &snapshotIn{factory: f}
-			route := fmt.Sprintf("%s?%s=%s&%s=%d", routeSnapshot, queryTable, table, queryLimit, defaultPageLimit)
-			if after != "" {
-				route += fmt.Sprintf("&%s=%s", queryAfter, after)
-			}
-			status, err := c.request(fetch.Get, route, w)
-			if status == statusNotFound {
-				break // the user may not read this table
-			}
-			if status == 0 {
-				return ErrFirstRunNeedsServer
-			}
-			if err != nil {
-				return err
-			}
-			var put []view.Record
-			c.mu.Lock()
-			for _, row := range w.rows {
-				if err = c.upsert(f, row); err != nil {
-					break
-				}
-				if rec, ok := row.(view.Record); ok {
-					put = append(put, rec)
-				} else {
-					err = errors.New("dbsync: pulled row of " + table + " has no Item(): its model needs Item: marks")
-					break
-				}
-			}
-			c.mu.Unlock()
-			if err != nil {
-				return err
-			}
-			if len(put) > 0 {
-				c.cfg.Records.Put(put...)
-			}
-			if w.next == "" {
-				break
-			}
-			after = w.next
+		rows, err := c.fetchTable(f)
+		if err != nil {
+			return err
+		}
+		if err := c.putRows(f, rows); err != nil {
+			return err
 		}
 	}
 	c.mu.Lock()
@@ -322,6 +345,142 @@ func (c *Client) bootstrap() error {
 	return c.saveState()
 }
 
+// fetchTable downloads every row of f's table the user may read, page by page; none when the user may not read it.
+// Nothing is written: a copy cut halfway leaves the device as it was.
+func (c *Client) fetchTable(f func() model.Model) ([]model.Model, error) {
+	table := f().ModelName()
+	var rows []model.Model
+	after := ""
+	for {
+		w := &snapshotIn{factory: f}
+		route := fmt.Sprintf("%s?%s=%s&%s=%d", routeSnapshot, queryTable, table, queryLimit, defaultPageLimit)
+		if after != "" {
+			route += fmt.Sprintf("&%s=%s", queryAfter, after)
+		}
+		status, err := c.request(fetch.Get, route, w)
+		if status == statusNotFound {
+			return nil, nil // the user may not read this table
+		}
+		if status == 0 {
+			return nil, ErrFirstRunNeedsServer
+		}
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, w.rows...)
+		if w.next == "" {
+			return rows, nil
+		}
+		after = w.next
+	}
+}
+
+// putRows writes rows received from the server and puts them in the page's shared copy.
+func (c *Client) putRows(f func() model.Model, rows []model.Model) error {
+	put := make([]view.Record, 0, len(rows))
+	c.mu.Lock()
+	for _, row := range rows {
+		if err := c.upsert(f, row); err != nil {
+			c.mu.Unlock()
+			return err
+		}
+		rec, ok := row.(view.Record)
+		if !ok {
+			c.mu.Unlock()
+			return errors.New("dbsync: pulled row of " + f().ModelName() + " has no Item(): its model needs Item: marks")
+		}
+		put = append(put, rec)
+	}
+	c.mu.Unlock()
+	if len(put) > 0 {
+		c.cfg.Records.Put(put...)
+	}
+	return nil
+}
+
+// refreshDaily copies the Daily tables again on the first sync of each date in Zone,
+// and in the sync that pulled a change of any of them (D27). It runs only when nothing is
+// pending (sync calls it after pull), so the device holds no change of its own in those tables: each table is
+// downloaded whole first, then replaced in one step, and the rows the server no longer sends leave the device.
+func (c *Client) refreshDaily() error {
+	if len(c.cfg.Daily) == 0 {
+		return nil
+	}
+	today := c.cfg.Zone.Date(wtime.Unix(int64(c.cfg.Now()) / nanosPerSecond))
+	c.mu.Lock()
+	done := c.state.RefreshedOn == today && !c.dailyStale
+	c.mu.Unlock()
+	if done {
+		return nil
+	}
+	for _, f := range c.cfg.Daily {
+		if err := c.replaceTable(f); err != nil {
+			return err
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.state.RefreshedOn = today
+	c.dailyStale = false
+	return c.saveState()
+}
+
+// recopy copies every table again when the server's log forgot deletions this device had not pulled (D24), then
+// follows the feed from head, read before copying (changes made meanwhile are pulled again: harmless). pull runs only
+// when nothing is pending, so the device holds no change of its own.
+func (c *Client) recopy(head int64) error {
+	for _, f := range c.cfg.Tables {
+		if err := c.replaceTable(f); err != nil {
+			return err
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.state.Cursor = head
+	return c.saveState()
+}
+
+// replaceTable downloads f's table whole, then replaces the device's copy in one step: the rows the server no longer
+// sends leave the device and the page's shared copy. Callers make sure nothing is pending.
+func (c *Client) replaceTable(f func() model.Model) error {
+	rows, err := c.fetchTable(f)
+	if err != nil {
+		return err
+	}
+	pk, err := pkName(f())
+	if err != nil {
+		return err
+	}
+	c.mu.Lock()
+	err = c.raw.Delete(f(), orm.Neq(pk, ""))
+	c.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	table := f().ModelName()
+	var gone []string
+	for _, rec := range c.cfg.Records.All(table) {
+		if id := rec.Item().ID; !hasRow(rows, id) {
+			gone = append(gone, id)
+		}
+	}
+	if len(gone) > 0 {
+		c.cfg.Records.Remove(table, gone...)
+	}
+	return c.putRows(f, rows)
+}
+
+func hasRow(rows []model.Model, id string) bool {
+	for _, r := range rows {
+		if v, err := pkValue(r); err == nil && v == id {
+			return true
+		}
+	}
+	return false
+}
+
+const nanosPerSecond = 1_000_000_000
+
 // prune forgets delivered writes older than the redelivery window, and the touched-row records of
 // writes that no longer exist (dismissed or pruned).
 func (c *Client) prune() {
@@ -329,7 +488,10 @@ func (c *Client) prune() {
 	if _, err := c.box.Prune(cutoff); err != nil {
 		return
 	}
-	old, err := ReadAllTouched(c.raw.Query(&Touched{}).Where(Touched_.CreatedAt).Lt(cutoff))
+	// The versions the offline modules wrote here are the device's own copy; the server keeps the history (D24).
+	c.raw.Delete(&crud.Version{}, orm.Lt(crud.Version_.WrittenAt, int64(cutoff)))
+	var old TouchedList
+	err := c.raw.Query(&Touched{}).Where(Touched_.CreatedAt).Lt(cutoff).ReadList(&old)
 	if err != nil {
 		return
 	}
@@ -338,6 +500,30 @@ func (c *Client) prune() {
 		err := c.raw.Query(m).Where(outbox.Mutation_.Id).Eq(t.MutationId).ReadOne()
 		if orm.IsNotFound(err) {
 			c.raw.Delete(&Touched{}, orm.Eq(Touched_.Id, t.Id))
+		}
+	}
+	var sends FileSendList
+	err = c.raw.Query(&FileSend{}).ReadList(&sends)
+	if err != nil {
+		return
+	}
+	for _, f := range sends {
+		m := &outbox.Mutation{}
+		err := c.raw.Query(m).Where(outbox.Mutation_.Id).Eq(f.Id).ReadOne()
+		if orm.IsNotFound(err) {
+			c.raw.Delete(&FileSend{}, orm.Eq(FileSend_.Id, f.Id))
+		}
+	}
+	var signatures SignatureList
+	err = c.raw.Query(&Signature{}).ReadList(&signatures)
+	if err != nil {
+		return
+	}
+	for _, s := range signatures {
+		m := &outbox.Mutation{}
+		err := c.raw.Query(m).Where(outbox.Mutation_.Id).Eq(s.Id).ReadOne()
+		if orm.IsNotFound(err) {
+			c.raw.Delete(&Signature{}, orm.Eq(Signature_.Id, s.Id))
 		}
 	}
 }
@@ -384,4 +570,19 @@ func (c *Client) epoch() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.state.Epoch
+}
+
+// observeServer keeps how far the server's clock is ahead of this machine's (D25): half the round trip of /head, as
+// NTP does. The machine's clock is the one unixid mints with (never ClientConfig.Now, which tests move). The
+// difference is saved, so it applies offline and after a reload; the server's instant is the floor of the next id.
+func (c *Client) observeServer(sent, got wtime.Nano, server int64) error {
+	if server <= 0 { // a server that does not send its clock yet
+		return nil
+	}
+	offset := server - (int64(sent)+int64(got))/2
+	c.ids.correct(offset, server)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.state.ClockOffset = offset
+	return c.saveState()
 }
