@@ -11,7 +11,7 @@ require (
 	webtyp.com/ddl v0.0.64
 	webtyp.com/files v0.0.4
 	webtyp.com/idempotency v0.1.25
-	webtyp.com/input v0.2.15
+	webtyp.com/input v0.2.16
 	webtyp.com/model v0.2.33
 	webtyp.com/orm v0.12.66
 	webtyp.com/outbox v0.1.67
