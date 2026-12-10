@@ -7,7 +7,7 @@ replace webtyp.com/dbsync => ../
 require (
 	webtyp.com/changelog v0.2.66
 	webtyp.com/crud v0.0.42
-	webtyp.com/dbsync v0.3.109
+	webtyp.com/dbsync v0.3.110
 	webtyp.com/ddl v0.0.64
 	webtyp.com/files v0.0.4
 	webtyp.com/idempotency v0.1.25
@@ -21,7 +21,7 @@ require (
 	webtyp.com/storage v0.2.9
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.6
-	webtyp.com/view v0.6.118
+	webtyp.com/view v0.6.121
 )
 
 require (
@@ -42,6 +42,7 @@ require (
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/country v0.0.2 // indirect
 	webtyp.com/definitioncheck v0.0.14 // indirect
+	webtyp.com/document v0.0.3 // indirect
 	webtyp.com/dom v0.13.39 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.17 // indirect
