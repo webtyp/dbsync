@@ -8,7 +8,7 @@ require (
 	webtyp.com/ddl v0.0.64
 	webtyp.com/fetch v0.1.34
 	webtyp.com/fmt v1.0.5
-	webtyp.com/idempotency v0.1.25
+	webtyp.com/idempotency v0.1.35
 	webtyp.com/json v0.5.40
 	webtyp.com/model v0.2.33
 	webtyp.com/orm v0.12.66
