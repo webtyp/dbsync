@@ -39,6 +39,7 @@ func Deliver(local storage.Conn, remote *rpc.Caller, now func() wtime.Nano) (int
 	if c.box, err = outbox.New(c.raw, c.ids, now); err != nil {
 		return 0, err
 	}
+	c.box.RetryNow()
 	if _, err := c.box.Deliver(sender{c: c}); err != nil {
 		return 0, err
 	}

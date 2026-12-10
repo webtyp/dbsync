@@ -42,6 +42,7 @@ func (c *Client) call(op router.Operation, args model.Encodable, into model.Deco
 	if err := c.write(op, args, into); err != nil {
 		return err
 	}
+	c.refreshStatus()
 	c.wake()
 	return nil
 }
@@ -135,6 +136,7 @@ func (o offlineCaller) SendFile(op router.Operation, fields model.Encodable, fil
 	go func() {
 		err := o.c.sendFile(op, fields, file, into)
 		if err == nil {
+			o.c.refreshStatus()
 			o.c.wake()
 		}
 		if done != nil {
