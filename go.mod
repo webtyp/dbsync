@@ -15,7 +15,6 @@ require (
 	webtyp.com/outbox v0.1.69
 	webtyp.com/router v0.5.23
 	webtyp.com/rpc v0.2.52
-	webtyp.com/sse v0.2.70
 	webtyp.com/storage v0.2.9
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.6
@@ -28,7 +27,7 @@ require (
 	webtyp.com/country v0.0.2 // indirect
 	webtyp.com/definitioncheck v0.0.16 // indirect
 	webtyp.com/document v0.0.3 // indirect
-	webtyp.com/dom v0.13.40 // indirect
+	webtyp.com/dom v0.13.41 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.17 // indirect
 	webtyp.com/filepath v0.1.3 // indirect

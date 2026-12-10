@@ -6,9 +6,18 @@ import (
 	"testing"
 
 	"webtyp.com/dbsync"
+	"webtyp.com/model"
 	"webtyp.com/router"
 	"webtyp.com/server/httpd"
+	"webtyp.com/sse"
+	ssebackend "webtyp.com/sse/backend"
 )
+
+type headChannel struct{}
+
+func (headChannel) ResolveChannels(router.Context) ([]string, error) {
+	return []string{dbsync.HeadChannel}, nil
+}
 
 // sseURL serves the dbsync events stream of s on a real httpd server and returns its base URL.
 // routertest.Handler buffers one response per request, so it cannot serve a Stream route: these two tests
@@ -33,6 +42,11 @@ func sseURL(t *testing.T, s *server) string {
 		Rules:     []dbsync.Rule{{Model: noteFactory, Resource: "note", Scope: s.scope, Fields: s.fields}},
 		Authorize: allow,
 		Now:       now,
+		Events: ssebackend.NewServer(&sse.ServerConfig{
+			Path:            dbsync.EventsPath,
+			Access:          model.AccessAuthenticated,
+			ChannelProvider: headChannel{},
+		}),
 	})
 	if err != nil {
 		t.Fatalf("dbsync.NewServer: %v", err)

@@ -20,6 +20,15 @@ const (
 	statusServerError = 500
 )
 
+// EventStream pushes change-log head notifications to connected devices and mounts its stream route.
+type EventStream interface {
+	Publish(data []byte, channel string)
+	MountAPI(r router.Router)
+}
+
+// HeadChannel is the channel name where Server publishes the latest change-log head.
+const HeadChannel = channelHead
+
 // ServerConfig is what the server side of dbsync needs.
 type ServerConfig struct {
 	DB        *orm.DB          // reads the app's rows; dbsync's own table (replica registry) lives here
@@ -27,14 +36,14 @@ type ServerConfig struct {
 	Rules     []Rule           // the tables devices keep (the app's config/sync.go)
 	Authorize model.Authorizer // required: model.Read on Rule.Resource decides who receives a table
 	Now       func() time.Nano // required
+	Events    EventStream      // optional: pushes head updates to connected devices
 }
 
 // Server answers devices: replica numbers, the first copy, and the change feed.
 type Server struct {
-	serverEvents
-	cfg    ServerConfig
-	epoch  string
-	mu     sync.Mutex // serialises /register
+	cfg   ServerConfig
+	epoch string
+	mu    sync.Mutex // serialises /register
 }
 
 // NewServer validates cfg. Its epoch is minted once here (the decimal nanosecond instant of Now() at start).
@@ -69,7 +78,11 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 		}
 	}
 	s := &Server{cfg: cfg, epoch: fmt.Sprintf("%d", int64(cfg.Now()))}
-	s.setupEvents()
+	if s.cfg.Events != nil {
+		s.cfg.Log.OnChange(func(head int64) {
+			s.cfg.Events.Publish([]byte(fmt.Convert(head).String()), channelHead)
+		})
+	}
 
 	return s, nil
 }
@@ -86,7 +99,9 @@ func (s *Server) MountAPI(r router.Router) {
 		r.Get(routePull, s.pull).Authenticated().Describe("Changes after a cursor, filtered by the sync rules")
 		r.Get(routeRow, s.row).Authenticated().Describe("One row by id, to undo a rejected write on a device")
 	})
-	s.mountEvents(r)
+	if s.cfg.Events != nil {
+		s.cfg.Events.MountAPI(r)
+	}
 }
 
 func (s *Server) register(ctx router.Context) {
