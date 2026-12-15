@@ -50,3 +50,5 @@ Summary of tests covering `webtyp.com/dbsync`.
 | [TestTrimmedLogMakesTheDeviceCopyAgain](../tests/retention_test.go) | trimmed log triggers recopy and removes deleted rows from device and page |
 | [TestDeviceForgetsItsOldVersions](../tests/retention_test.go) | device prunes old crud.Version rows after the redelivery window |
 | [TestDailyTablesFollowAChangeTheSameDay](../tests/daily_test.go) | a pulled change in a daily table refreshes daily tables the same day |
+| [TestCloseWaitsForTheSyncInFlight](../tests/close_test.go) | Close waits for an in-flight sync to finish before returning |
+| [TestNothingIsSentAfterClose](../tests/close_test.go) | a pending signal does not start a new sync after Close |

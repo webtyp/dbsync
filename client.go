@@ -118,6 +118,7 @@ type Client struct {
 	explicit  atomic.Bool
 	signal    chan struct{}
 	closed    chan struct{}
+	loopDone  chan struct{}
 	once      sync.Once
 	timerMu   sync.Mutex
 	timer     wtime.Timer
@@ -172,7 +173,7 @@ func Open(cfg ClientConfig) (*Client, error) {
 		return nil, err
 	}
 
-	c := &Client{cfg: cfg, raw: orm.New(cfg.Local), signal: make(chan struct{}, 1), closed: make(chan struct{}), persisted: persisted}
+	c := &Client{cfg: cfg, raw: orm.New(cfg.Local), signal: make(chan struct{}, 1), closed: make(chan struct{}), loopDone: make(chan struct{}), persisted: persisted}
 	tracked := make([]changelog.NewModel, len(cfg.Tables))
 	for i, f := range cfg.Tables {
 		tracked[i] = f
@@ -262,7 +263,7 @@ func (c *Client) Dismiss(id string) error {
 	return nil
 }
 
-// Close stops the background sync. The tab keeps the lock until the page closes.
+// Close stops the client: it returns once a sync in flight has finished, and no sync starts after it. Never call it from an OnStatus callback (it runs inside the sync and would wait for itself).
 func (c *Client) Close() error {
 	c.once.Do(func() {
 		close(c.closed)
@@ -272,6 +273,7 @@ func (c *Client) Close() error {
 		}
 		c.timerMu.Unlock()
 	})
+	<-c.loopDone
 	return nil
 }
 

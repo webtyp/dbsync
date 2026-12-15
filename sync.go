@@ -26,11 +26,17 @@ const (
 
 // loop runs one sync per signal until Close.
 func (c *Client) loop() {
+	defer close(c.loopDone)
 	for {
 		select {
 		case <-c.closed:
 			return
 		case <-c.signal:
+			select {
+			case <-c.closed: // Close came first: never start a sync after it
+				return
+			default:
+			}
 			c.sync(c.explicit.Swap(false))
 			c.arm()
 		}

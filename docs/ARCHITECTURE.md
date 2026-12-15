@@ -17,7 +17,7 @@ The server announces the head over SSE at `/sync/events` without any data payloa
 
 ## One device, several people
 
-Each person has their own local database on a device. One tab owns the device (`dbsync/frontend.TabLock`) and delivers the other people's queues with `dbsync.Deliver`, carrying each write's signature and needing no session.
+Each person has their own local database on a device. One tab owns the device (`dbsync/frontend.TabLock`) and delivers the other people's queues with `dbsync.Deliver`, carrying each write's signature and needing no session. `Client.Close` waits for any sync in flight to finish, and nothing leaves that client afterwards.
 
 ## Write → queue → push → pull
 
