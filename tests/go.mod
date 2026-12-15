@@ -54,6 +54,6 @@ require (
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/lang v0.1.25 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/pwa v0.2.24 // indirect
+	webtyp.com/pwa v0.2.59 // indirect
 	webtyp.com/securityevent v0.0.2 // indirect
 )
