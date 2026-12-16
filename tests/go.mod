@@ -6,17 +6,18 @@ replace webtyp.com/dbsync => ../
 
 require (
 	webtyp.com/changelog v0.2.66
-	webtyp.com/crud v0.0.42
+	webtyp.com/crud v0.0.49
 	webtyp.com/dbsync v0.3.117
-	webtyp.com/ddl v0.0.64
+	webtyp.com/ddl v0.0.65
 	webtyp.com/files v0.0.4
+	webtyp.com/fmt v1.0.5
 	webtyp.com/idempotency v0.1.35
-	webtyp.com/input v0.2.16
-	webtyp.com/model v0.2.34
-	webtyp.com/orm v0.12.66
-	webtyp.com/outbox v0.1.69
-	webtyp.com/router v0.5.23
-	webtyp.com/rpc v0.2.52
+	webtyp.com/input v0.2.18
+	webtyp.com/model v0.2.35
+	webtyp.com/orm v0.12.72
+	webtyp.com/outbox v0.1.72
+	webtyp.com/router v0.5.25
+	webtyp.com/rpc v0.2.60
 	webtyp.com/server v0.2.158
 	webtyp.com/sse v0.2.78
 	webtyp.com/storage v0.2.9
@@ -42,18 +43,21 @@ require (
 	webtyp.com/backoff v0.2.0 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/country v0.0.2 // indirect
-	webtyp.com/definitioncheck v0.0.16 // indirect
-	webtyp.com/document v0.0.3 // indirect
+	webtyp.com/definitioncheck v0.0.17 // indirect
+	webtyp.com/document v0.0.5 // indirect
 	webtyp.com/dom v0.13.41 // indirect
 	webtyp.com/escape v0.1.0 // indirect
-	webtyp.com/events v0.1.17 // indirect
+	webtyp.com/events v0.1.22 // indirect
 	webtyp.com/fetch v0.1.34 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
-	webtyp.com/fmt v1.0.5 // indirect
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/lang v0.1.25 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/pwa v0.2.59 // indirect
-	webtyp.com/securityevent v0.0.2 // indirect
+	webtyp.com/securityevent v0.0.10 // indirect
 )
+
+replace webtyp.com/storage => ../../storage
+
+replace webtyp.com/changelog => ../../changelog

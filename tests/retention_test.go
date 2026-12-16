@@ -15,7 +15,7 @@ func TestTrimmedLogMakesTheDeviceCopyAgain(t *testing.T) {
 	s := newServer(t)
 	s.put(&Note{Id: "n1", Owner: userID, Text: "uno"})
 	s.put(&Note{Id: "n2", Owner: userID, Text: "dos"})
-	d := open(t, s)
+	d := openWith(t, s, func(c *dbsync.ClientConfig) { c.Shown = tables[:1] })
 	eventually(t, d, "both notes on the device", func() bool {
 		_, a := d.note("n1")
 		_, b := d.note("n2")

@@ -50,6 +50,8 @@ type ClientConfig struct {
 	// Daily lists the tables copied again from the server once a day (the first sync of each date in Zone): the
 	// rows that left the user's scope with the passing of time (yesterday's agenda) leave the device. They are also copied again in the sync that pulls a change of any of them: a row enters or leaves through another row (a patient through today's booking). Optional.
 	Daily []func() model.Model
+	// Shown lists the tables whose screens read this device's copy (appkit: Module.LocalScreens): a row that leaves the device leaves those screens too. A row the server deletes leaves every screen.
+	Shown []func() model.Model
 	// Zone is the installation's clock that says when a day starts; required when Daily lists a table.
 	Zone *wtime.Zone
 
@@ -87,14 +89,14 @@ type Status struct {
 }
 
 // LocalModels returns one instance of each app table plus dbsync's own local tables
-// (dbsync_state, dbsync_touched, dbsync_file_send, dbsync_signature, outbox_mutation, change_log, record_version): pass them to the local database
+// (dbsync_state, dbsync_touched, dbsync_file_send, dbsync_signature, outbox_mutation, change_log, change_log_mark, record_version): pass them to the local database
 // constructor.
 func LocalModels(tables []func() model.Model) []model.Model {
-	out := make([]model.Model, 0, len(tables)+7)
+	out := make([]model.Model, 0, len(tables)+8)
 	for _, f := range tables {
 		out = append(out, f())
 	}
-	return append(out, &State{}, &Touched{}, &FileSend{}, &Signature{}, &outbox.Mutation{}, &changelog.Change{}, &crud.Version{})
+	return append(out, &State{}, &Touched{}, &FileSend{}, &Signature{}, &outbox.Mutation{}, &changelog.Change{}, &changelog.Mark{}, &crud.Version{})
 }
 
 // Client is the sync engine of one browser profile.

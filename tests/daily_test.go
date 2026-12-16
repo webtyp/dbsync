@@ -5,10 +5,12 @@ import (
 	"testing"
 
 	"webtyp.com/dbsync"
+	"webtyp.com/model"
 	"webtyp.com/orm"
 	"webtyp.com/storage"
 	"webtyp.com/storage/mem"
 	wtime "webtyp.com/time"
+	"webtyp.com/view"
 )
 
 // clock is a device's clock a test can move.
@@ -129,4 +131,46 @@ func TestDailyTablesFollowAChangeTheSameDay(t *testing.T) {
 		_, here := d.note("n2")
 		return !gone && here
 	})
+}
+
+func hasRecord(recs *view.Records, table, id string) bool {
+	for _, r := range recs.All(table) {
+		if r.Item().ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func TestDailyTableLeavesRecordsOnlyWhenShown(t *testing.T) {
+	run := func(shown []func() model.Model, wantInRecords bool) {
+		t.Helper()
+		s := newServer(t)
+		s.put(&Note{Id: "n1", Owner: userID, Text: "agenda"})
+		clk := &clock{}
+		clk.at.Store(int64(wtime.DateUTC(2026, 12, 9, 12, 0, 0)) * 1_000_000_000)
+		d := openWith(t, s, func(c *dbsync.ClientConfig) {
+			c.Daily = tables[:1]
+			c.Shown = shown
+			c.Zone = utc(t)
+			c.Now = clk.now
+		})
+		eventually(t, d, "first sync", func() bool { return d.c.Status().LastSync != 0 })
+		if !hasRecord(d.records, "note", "n1") {
+			t.Fatal("n1 must be in Records after first sync")
+		}
+
+		s.scope = func(string) ([]storage.Condition, error) {
+			return []storage.Condition{storage.Eq("owner", "nadie")}, nil
+		}
+		s.restart()
+		clk.add(24 * 60 * 60 * 1_000_000_000)
+		eventually(t, d, "n1 leaves device", func() bool { _, ok := d.note("n1"); return !ok })
+		if got := hasRecord(d.records, "note", "n1"); got != wantInRecords {
+			t.Fatalf("in Records = %v, want %v", got, wantInRecords)
+		}
+	}
+
+	run(nil, true)
+	run(tables[:1], false)
 }

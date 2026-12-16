@@ -464,14 +464,16 @@ func (c *Client) replaceTable(f func() model.Model) error {
 		return err
 	}
 	table := f().ModelName()
-	var gone []string
-	for _, rec := range c.cfg.Records.All(table) {
-		if id := rec.Item().ID; !hasRow(rows, id) {
-			gone = append(gone, id)
+	if factoryOf(c.cfg.Shown, table) != nil {
+		var gone []string
+		for _, rec := range c.cfg.Records.All(table) {
+			if id := rec.Item().ID; !hasRow(rows, id) {
+				gone = append(gone, id)
+			}
 		}
-	}
-	if len(gone) > 0 {
-		c.cfg.Records.Remove(table, gone...)
+		if len(gone) > 0 {
+			c.cfg.Records.Remove(table, gone...)
+		}
 	}
 	return c.putRows(f, rows)
 }
