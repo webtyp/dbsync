@@ -38,6 +38,7 @@ const (
 
 	opUpsert = string(changelog.OpUpsert)
 	opDelete = string(changelog.OpDelete)
+	opLeave  = "leave"
 )
 
 // replicaWire answers /register.

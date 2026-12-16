@@ -174,3 +174,60 @@ func TestDailyTableLeavesRecordsOnlyWhenShown(t *testing.T) {
 	run(nil, true)
 	run(tables[:1], false)
 }
+
+func TestPullOutOfScopeLeavesRecordsOnlyWhenShown(t *testing.T) {
+	run := func(shown []func() model.Model, wantInRecords bool) {
+		t.Helper()
+		s := newServer(t)
+		s.scope = func(string) ([]storage.Condition, error) {
+			return []storage.Condition{storage.Eq("owner", "nadie")}, nil
+		}
+		s.restart()
+		d := openWith(t, s, func(c *dbsync.ClientConfig) {
+			c.Shown = shown
+		})
+		eventually(t, d, "first sync", func() bool { return d.c.Status().LastSync != 0 })
+		first := d.c.Status().LastSync
+
+		n := &Note{Id: "n-out", Owner: userID, Text: "fuera"}
+		d.records.Put(n)
+		s.put(n)
+		d.c.Sync()
+		eventually(t, d, "pull processed", func() bool { return d.c.Status().LastSync > first })
+
+		if got := hasRecord(d.records, "note", "n-out"); got != wantInRecords {
+			t.Fatalf("in Records = %v, want %v", got, wantInRecords)
+		}
+	}
+
+	run(nil, true)
+	run(tables[:1], false)
+}
+
+func TestPullServerDeleteRemovesFromAllScreens(t *testing.T) {
+	s := newServer(t)
+	n := &Note{Id: "n-del", Owner: userID, Text: "borrar"}
+	s.put(n)
+	d := openWith(t, s, func(c *dbsync.ClientConfig) {
+		c.Shown = nil
+	})
+	eventually(t, d, "n-del synced", func() bool {
+		_, ok := d.note("n-del")
+		return ok
+	})
+	if !hasRecord(d.records, "note", "n-del") {
+		t.Fatal("n-del must be in Records after sync")
+	}
+
+	if err := s.db.Delete(&Note{}, storage.Eq("id", "n-del")); err != nil {
+		t.Fatalf("server delete: %v", err)
+	}
+	d.c.Sync()
+	eventually(t, d, "n-del removed from device", func() bool {
+		_, ok := d.note("n-del")
+		return !ok
+	})
+	if hasRecord(d.records, "note", "n-del") {
+		t.Fatal("real server delete must remove n-del from Records even when not in Shown")
+	}
+}

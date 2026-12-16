@@ -217,6 +217,15 @@ func (s *Server) pull(ctx router.Context) {
 				return
 			}
 			w.op, w.send = opUpsert, project(row, cols)
+		} else {
+			exists, err := s.exists(rule, c.RowId)
+			if err != nil {
+				fail(ctx, statusServerError, err)
+				return
+			}
+			if exists {
+				w.op = opLeave
+			}
 		}
 		out.changes = append(out.changes, w)
 	}
@@ -288,6 +297,20 @@ func (s *Server) load(rule Rule, userID, id string) (model.Model, bool, error) {
 		return nil, false, err
 	}
 	return m, true, nil
+}
+
+// exists reports whether id still exists in rule's table without user scope.
+func (s *Server) exists(rule Rule, id string) (bool, error) {
+	m := rule.Model()
+	pk, _ := pkName(m)
+	err := s.cfg.DB.Query(m).Where(pk).Eq(id).ReadOne()
+	if orm.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func query(ctx router.Context, key string) string {

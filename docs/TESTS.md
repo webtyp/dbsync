@@ -55,3 +55,5 @@ Summary of tests covering `webtyp.com/dbsync`.
 | [TestLocalModels_IncludesEveryInternalTable](../tests/local_models_test.go) | LocalModels registers every internal table queried by Open and its dependencies |
 | [TestDeliverStripsServerOnlyFieldsOnCreate](../tests/server_only_test.go) | offline create strips ServerOnly non-PK fields before sending to the server |
 | [TestDailyTableLeavesRecordsOnlyWhenShown](../tests/daily_test.go) | a row leaving a daily device table leaves Records only when the table is in Shown |
+| [TestPullOutOfScopeLeavesRecordsOnlyWhenShown](../tests/daily_test.go) | a row pulled out of scope leaves Records only when its table is in Shown |
+| [TestPullServerDeleteRemovesFromAllScreens](../tests/daily_test.go) | a real server delete removes the row from Records even when its table is not in Shown |

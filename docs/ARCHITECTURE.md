@@ -68,6 +68,7 @@ sequenceDiagram
   of pulled rows; it converges once the queue is empty.
 - **The cursor comes from the server.** `/pull` answers the version of the last change it read,
   kept or filtered out. The client stops when that cursor reaches `head`.
+- **Out-of-scope vs deleted.** When a changed row is outside the user's scope but still exists on the server, `/pull` sends `op: "leave"`; the device deletes it locally and removes it from `Records` only when its table is in `Shown`, whereas a real deletion sends `op: "delete"` and removes it from every screen.
 - **Epoch.** Each server process has one. A new epoch (restart, failover to a standby) makes the
   client resend what it delivered in the last 10 minutes; the idempotency store answers what the
   server already has.

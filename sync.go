@@ -292,9 +292,9 @@ func (c *Client) applyPage(w *pullWire) error {
 					return errors.New("dbsync: pulled row of " + ch.table + " has no Item(): its model needs Item: marks")
 				}
 			}
-		} else if ch.op == opDelete {
+		} else if ch.op == opDelete || ch.op == opLeave {
 			err = c.deleteLocal(f, ch.rowID)
-			if err == nil {
+			if err == nil && (ch.op == opDelete || factoryOf(c.cfg.Shown, ch.table) != nil) {
 				removed = append(removed, removedRow{ch.table, ch.rowID})
 			}
 		}
