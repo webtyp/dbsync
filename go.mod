@@ -3,23 +3,23 @@ module webtyp.com/dbsync
 go 1.27.4
 
 require (
-	webtyp.com/changelog v0.2.73
-	webtyp.com/crud v0.0.53
-	webtyp.com/ddl v0.0.66
+	webtyp.com/changelog v0.2.74
+	webtyp.com/crud v0.0.54
+	webtyp.com/ddl v0.0.67
 	webtyp.com/fetch v0.1.34
 	webtyp.com/files v0.0.4
 	webtyp.com/fmt v1.0.5
-	webtyp.com/idempotency v0.1.38
+	webtyp.com/idempotency v0.1.39
 	webtyp.com/json v0.5.40
-	webtyp.com/model v0.2.35
-	webtyp.com/orm v0.12.76
-	webtyp.com/outbox v0.1.77
-	webtyp.com/router v0.5.27
-	webtyp.com/rpc v0.2.61
-	webtyp.com/storage v0.2.14
+	webtyp.com/model v0.2.36
+	webtyp.com/orm v0.12.77
+	webtyp.com/outbox v0.1.78
+	webtyp.com/router v0.5.28
+	webtyp.com/rpc v0.2.62
+	webtyp.com/storage v0.2.15
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.131
+	webtyp.com/view v0.6.132
 )
 
 require (
@@ -28,14 +28,14 @@ require (
 	webtyp.com/calendar v0.1.1 // indirect
 	webtyp.com/country v0.0.6 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
-	webtyp.com/definitioncheck v0.0.17 // indirect
-	webtyp.com/document v0.0.5 // indirect
+	webtyp.com/definitioncheck v0.0.18 // indirect
+	webtyp.com/document v0.0.6 // indirect
 	webtyp.com/dom v0.13.42 // indirect
 	webtyp.com/escape v0.1.0 // indirect
-	webtyp.com/events v0.1.22 // indirect
+	webtyp.com/events v0.1.23 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/lang v0.1.25 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/securityevent v0.0.11 // indirect
+	webtyp.com/securityevent v0.0.12 // indirect
 )
