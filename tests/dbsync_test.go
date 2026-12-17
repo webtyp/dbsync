@@ -418,3 +418,20 @@ func TestUnknownFieldAnswers500(t *testing.T) {
 		t.Fatalf("got %d %q", resp.StatusCode, body)
 	}
 }
+
+// A screen of an offline module reads this device's copy: SyncThen tells it to read again only once a row the server
+// just wrote is on the device.
+func TestSyncThenAnswersOnceTheCopyCaughtUp(t *testing.T) {
+	s := newServer(t)
+	d := open(t, s)
+
+	s.put(&Note{Id: "n9", Owner: userID, Text: "booked just now"})
+	got := make(chan bool, 1)
+	d.c.SyncThen(func() {
+		_, ok := d.note("n9")
+		got <- ok
+	})
+	if !<-got {
+		t.Fatal("SyncThen answered before the server's row reached the device")
+	}
+}

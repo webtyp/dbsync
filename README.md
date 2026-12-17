@@ -65,6 +65,8 @@ func SyncRules() []dbsync.Rule {
 | `EventsPath` | browser | SSE path where the server announces changes (`Client.Sync` on each frame) |
 | `Client.Caller()` / `IDs()` | browser | what views and forms use; callers dispatch typed `router.Operation` |
 | `Client.Sync()` / `Status()` / `OnStatus(fn)` | browser | sync now; the connection indicator |
+| `Client.SyncThen(done)` | browser | runs `done` once the local copy has caught up with the server (the next pull ended): a change notice re-reads after it, never before |
+| `DeviceFiles(local)` | browser | the `crud.FileStore` of the device (`dbsync_device_file`): files chosen offline survive a reload until they are sent |
 | `Client.Rejected()` / `Dismiss(id)` | browser | the conflict tray |
 | `ErrAnotherTab`, `ErrFirstRunNeedsServer` | browser | the two errors an app shows to the user |
 

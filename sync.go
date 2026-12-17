@@ -37,7 +37,11 @@ func (c *Client) loop() {
 				return
 			default:
 			}
+			waiting := c.takeWaiting()
 			c.sync(c.explicit.Swap(false))
+			for _, done := range waiting {
+				done()
+			}
 			c.arm()
 		}
 	}

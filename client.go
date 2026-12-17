@@ -92,11 +92,11 @@ type Status struct {
 // (dbsync_state, dbsync_touched, dbsync_file_send, dbsync_signature, outbox_mutation, change_log, change_log_mark, record_version): pass them to the local database
 // constructor.
 func LocalModels(tables []func() model.Model) []model.Model {
-	out := make([]model.Model, 0, len(tables)+8)
+	out := make([]model.Model, 0, len(tables)+9)
 	for _, f := range tables {
 		out = append(out, f())
 	}
-	return append(out, &State{}, &Touched{}, &FileSend{}, &Signature{}, &outbox.Mutation{}, &changelog.Change{}, &changelog.Mark{}, &crud.Version{})
+	return append(out, &State{}, &Touched{}, &FileSend{}, &Signature{}, &DeviceFile{}, &outbox.Mutation{}, &changelog.Change{}, &changelog.Mark{}, &crud.Version{})
 }
 
 // Client is the sync engine of one browser profile.
@@ -118,6 +118,8 @@ type Client struct {
 	lastSync  atomic.Int64
 	persisted bool
 	explicit  atomic.Bool
+	waitMu    sync.Mutex
+	waiting   []func() // SyncThen's functions, called when the next sync ends
 	signal    chan struct{}
 	closed    chan struct{}
 	loopDone  chan struct{}
@@ -237,6 +239,27 @@ func (c *Client) IDs() model.IDGenerator { return c.ids }
 func (c *Client) Sync() {
 	c.explicit.Store(true)
 	c.wake()
+}
+
+// SyncThen syncs now, like Sync, and calls done once a sync that started after this call has ended, whatever its
+// outcome: a screen that reads this device's copy reads it again only once the copy has caught up with the server.
+// done runs on the sync goroutine.
+//
+//	c.SyncThen(func() { agenda.Reload() })
+func (c *Client) SyncThen(done func()) {
+	c.waitMu.Lock()
+	c.waiting = append(c.waiting, done)
+	c.waitMu.Unlock()
+	c.Sync()
+}
+
+// takeWaiting hands over the SyncThen functions registered so far: the sync about to run answers them.
+func (c *Client) takeWaiting() []func() {
+	c.waitMu.Lock()
+	defer c.waitMu.Unlock()
+	out := c.waiting
+	c.waiting = nil
+	return out
 }
 
 // Status returns the last known status.

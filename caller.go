@@ -2,6 +2,7 @@ package dbsync
 
 import (
 	"webtyp.com/changelog"
+	"webtyp.com/crud"
 	"webtyp.com/fmt"
 	"webtyp.com/json"
 	"webtyp.com/model"
@@ -61,18 +62,65 @@ func (c *Client) write(op router.Operation, args model.Encodable, into model.Dec
 	defer c.mu.Unlock()
 
 	before := c.localLog.Head()
+	sent := sentValues(args)
 	if err := c.runLocal(op, args, into); err != nil {
 		return err
 	}
-	payload := []byte(emptyObject)
-	if args != nil && !model.IsNil(args) {
-		payload = nil
-		if err := json.Encode(args, &payload); err != nil {
-			return err
+	payload, err := clientPayload(args, sent)
+	if err != nil {
+		return err
+	}
+	_, err = c.queue(op, payload, "", before)
+	return err
+}
+
+// sentValues keeps what the caller put in each record of a Create before the local rules run: the device runs the
+// same rules as the server, which fill fields in those same records (server-only fields, defaults, hidden fields),
+// and the server must receive the records as the caller sent them, never what this device filled. Other writes are
+// not records the rules fill: nil.
+func sentValues(args model.Encodable) [][]any {
+	ca, ok := args.(*crud.CreateArgs)
+	if !ok || ca == nil {
+		return nil
+	}
+	sent := make([][]any, len(ca.Records))
+	for i, rec := range ca.Records {
+		if rec != nil && !rec.IsNil() {
+			sent[i] = model.ReadValues(rec.Schema(), rec.Pointers())
 		}
 	}
-	_, err := c.queue(op, payload, "", before)
-	return err
+	return sent
+}
+
+// clientPayload encodes args as the server must receive them: the values the caller sent (sent, from sentValues)
+// plus the keys this device minted, so the server stores the same ids. The records keep what the local write left
+// in them once encoded.
+func clientPayload(args model.Encodable, sent [][]any) ([]byte, error) {
+	if args == nil || model.IsNil(args) {
+		return []byte(emptyObject), nil
+	}
+	if ca, ok := args.(*crud.CreateArgs); ok {
+		for i, rec := range ca.Records {
+			if i >= len(sent) || sent[i] == nil {
+				continue
+			}
+			schema, ptrs := rec.Schema(), rec.Pointers()
+			written := model.ReadValues(schema, ptrs)
+			wire := append([]any(nil), sent[i]...)
+			for f := range schema {
+				if schema[f].IsPK() {
+					wire[f] = written[f]
+				}
+			}
+			model.WriteValues(schema, ptrs, wire)
+			defer model.WriteValues(schema, ptrs, written)
+		}
+	}
+	var payload []byte
+	if err := json.Encode(args, &payload); err != nil {
+		return nil, err
+	}
+	return payload, nil
 }
 
 // queue puts a write that already ran locally in the outbox, records the rows it touched since before and, with a
@@ -153,6 +201,14 @@ func (c *Client) sendFile(op router.Operation, fields model.Encodable, file []by
 	if !ok {
 		return errNoLocalFiles
 	}
+	baseQuery := ""
+	if fields != nil && !model.IsNil(fields) {
+		q, err := router.EncodeQuery(fields)
+		if err != nil {
+			return err
+		}
+		baseQuery = q
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -162,7 +218,7 @@ func (c *Client) sendFile(op router.Operation, fields model.Encodable, file []by
 	if runErr != nil {
 		return runErr
 	}
-	query, err := c.fileQuery(op, fields, before)
+	query, err := c.fileQuery(op, baseQuery, before)
 	if err != nil {
 		return err
 	}
@@ -176,17 +232,9 @@ func (c *Client) sendFile(op router.Operation, fields model.Encodable, file []by
 	return err // nil, or errUnsigned: queued, delivered only with a session
 }
 
-// fileQuery is the query the upload sends: the caller's fields plus the id this device gave the new record (the row
+// fileQuery is the query the upload sends: the caller's pre-encoded fields plus the id this device gave the new record (the row
 // of op's entity the local write created), so the server stores the same id. Callers hold c.mu.
-func (c *Client) fileQuery(op router.Operation, fields model.Encodable, before int64) (string, error) {
-	query := ""
-	if fields != nil && !model.IsNil(fields) {
-		q, err := router.EncodeQuery(fields)
-		if err != nil {
-			return "", err
-		}
-		query = q
-	}
+func (c *Client) fileQuery(op router.Operation, query string, before int64) (string, error) {
 	touched, err := c.localLog.Since(before, maxTouched)
 	if err != nil {
 		return "", err

@@ -57,3 +57,7 @@ Summary of tests covering `webtyp.com/dbsync`.
 | [TestDailyTableLeavesRecordsOnlyWhenShown](../tests/daily_test.go) | a row leaving a daily device table leaves Records only when the table is in Shown |
 | [TestPullOutOfScopeLeavesRecordsOnlyWhenShown](../tests/daily_test.go) | a row pulled out of scope leaves Records only when its table is in Shown |
 | [TestPullServerDeleteRemovesFromAllScreens](../tests/daily_test.go) | a real server delete removes the row from Records even when its table is not in Shown |
+| [TestSendFile_SameRecordAsFieldsAndIntoStripsServerOnly](../tests/files_test.go) | SendFile with the same record as fields and into does not send ServerOnly fields in FileSend.Query |
+| [TestSyncThenAnswersOnceTheCopyCaughtUp](../tests/dbsync_test.go) | SyncThen answers only once a row the server just wrote is on the device |
+| [TestDeviceFiles_Conformance](../tests/device_files_test.go) | DeviceFiles passes the files conformance suite |
+| [TestDeviceFiles_SurviveAReload](../tests/device_files_test.go) | a file kept by DeviceFiles is read by a new store over the same database (a reload) |

@@ -188,6 +188,53 @@ var FileSend_ = struct {
 	Query: "query",
 }
 
+type DeviceFile struct {
+	Path string
+	Data []byte
+}
+
+func (m *DeviceFile) ModelName() string { return "dbsync_device_file" }
+
+func (m *DeviceFile) Schema() []model.Field { return DeviceFileModel.Fields }
+
+func (m *DeviceFile) Pointers() []any { return []any{&m.Path, &m.Data} }
+
+func (m *DeviceFile) IsNil() bool { return m == nil }
+
+func (m *DeviceFile) EncodeFields(w model.FieldWriter) {
+	w.String("path", m.Path)
+	w.Bytes("data", m.Data)
+}
+
+func (m *DeviceFile) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("path"); ok { m.Path = v }
+	if v, ok := r.Bytes("data"); ok { m.Data = v }
+}
+
+type DeviceFileList []*DeviceFile
+
+func (s *DeviceFileList) Len() int             { return len(*s) }
+func (s *DeviceFileList) At(i int) model.Fielder { return (*s)[i] }
+func (s *DeviceFileList) Append() model.Fielder  { v := &DeviceFile{}; *s = append(*s, v); return v }
+func (s *DeviceFileList) IsNil() bool          { return s == nil }
+func (s *DeviceFileList) EncodeFields(_ model.FieldWriter) {}
+func (s *DeviceFileList) DecodeFields(_ model.FieldReader) {}
+
+func (m *DeviceFile) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*DeviceFile) Allow() model.Action     { return DeviceFileModel.Allow }
+func (*DeviceFileList) Allow() model.Action { return DeviceFileModel.Allow }
+
+var DeviceFile_ = struct {
+	Path string
+	Data string
+}{
+	Path: "path",
+	Data: "data",
+}
+
 type Signature struct {
 	Id string
 	Header string

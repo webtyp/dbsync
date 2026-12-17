@@ -42,6 +42,16 @@ var FileSendModel = model.Definition{
 	},
 }
 
+// DeviceFile is a file of the offline modules kept in the device's own database (DeviceFiles): it is still there
+// after the page reloads without network, and leaves with the database at sign-out. Local only, dbsync_device_file.
+var DeviceFileModel = model.Definition{
+	Name: "dbsync_device_file",
+	Fields: model.Fields{
+		{Name: "path", Type: model.Text(), DB: &model.FieldDB{PK: true}}, // the file key crud gave it
+		{Name: "data", Type: model.Blob()},
+	},
+}
+
 // Signature is the signature of a queued write: the header the sender adds when it delivers it (D14,
 // auth/devicepermit). Local only, dbsync_signature.
 var SignatureModel = model.Definition{

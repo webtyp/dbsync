@@ -2,9 +2,11 @@ package tests
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"webtyp.com/crud"
+	"webtyp.com/dbsync"
 	"webtyp.com/files/mem"
 	"webtyp.com/input"
 	"webtyp.com/model"
@@ -188,4 +190,37 @@ func TestFetchFileReadsTheDeviceFirst(t *testing.T) {
 	if a.err != nil || !bytes.Equal(a.file, png()) {
 		t.Fatalf("fetch offline: err %v", a.err)
 	}
+}
+
+func TestSendFile_SameRecordAsFieldsAndIntoStripsServerOnly(t *testing.T) {
+	s := newServer(t)
+	d := open(t, s)
+	s.stop()
+
+	same := &Photo{Caption: "mismo"}
+	ch := make(chan error, 1)
+	d.c.Caller().(router.FileSender).SendFile(opPhoto(), same, png(), same, func(err error) { ch <- err })
+	if err := <-ch; err != nil {
+		t.Fatalf("SendFile: %v", err)
+	}
+
+	var files []*dbsync.FileSend
+	if err := d.db.Query(&dbsync.FileSend{}).ReadAll(func() model.Model { return &dbsync.FileSend{} }, func(m model.Model) {
+		files = append(files, m.(*dbsync.FileSend))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 {
+		t.Fatalf("FileSend rows = %d, want 1", len(files))
+	}
+	if strings.Contains(files[0].Query, "file_type=") || strings.Contains(files[0].Query, "file_size=") {
+		t.Fatalf("FileSend.Query leaked ServerOnly fields: %q", files[0].Query)
+	}
+
+	s.start()
+	eventually(t, d, "delivered or refused", func() bool { st := d.c.Status(); return st.Pending == 0 || st.Rejected > 0 })
+	if rej, _ := d.c.Rejected(); len(rej) > 0 {
+		t.Fatalf("server refused upload: %s", rej[0].Reason)
+	}
+	eventually(t, d, "photo on server", func() bool { _, ok := s.photo(same.Id); return ok })
 }
