@@ -178,6 +178,7 @@ func Open(cfg ClientConfig) (*Client, error) {
 	}
 
 	c := &Client{cfg: cfg, raw: orm.New(cfg.Local), signal: make(chan struct{}, 1), closed: make(chan struct{}), loopDone: make(chan struct{}), persisted: persisted}
+	c.online.Store(true) // optimistic until a request actually gets status 0; avoids an "Offline" flash on page load
 	tracked := make([]changelog.NewModel, len(cfg.Tables))
 	for i, f := range cfg.Tables {
 		tracked[i] = f
