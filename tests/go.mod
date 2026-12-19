@@ -18,7 +18,7 @@ require (
 	webtyp.com/outbox v0.1.80
 	webtyp.com/router v0.5.28
 	webtyp.com/rpc v0.2.63
-	webtyp.com/server v0.2.163
+	webtyp.com/server v0.2.165
 	webtyp.com/sse v0.2.79
 	webtyp.com/storage v0.2.16
 	webtyp.com/time v0.6.8
@@ -40,7 +40,6 @@ require (
 	golang.org/x/text v0.38.0 // indirect
 	golang.org/x/tools v0.45.0 // indirect
 	howett.net/plist v1.0.0 // indirect
-	webtyp.com/await v0.1.2 // indirect
 	webtyp.com/backoff v0.2.5 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/calendar v0.1.1 // indirect
@@ -48,20 +47,19 @@ require (
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
 	webtyp.com/definitioncheck v0.0.18 // indirect
-	webtyp.com/device v0.1.4 // indirect
+	webtyp.com/device v0.1.5 // indirect
 	webtyp.com/document v0.0.6 // indirect
-	webtyp.com/dom v0.13.47 // indirect
-	webtyp.com/env v0.1.7 // indirect
+	webtyp.com/dom v0.13.48 // indirect
+	webtyp.com/env v0.1.8 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.23 // indirect
 	webtyp.com/fetch v0.1.34 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/json v0.5.40 // indirect
-	webtyp.com/keyring v0.2.11 // indirect
+	webtyp.com/keyring v0.2.13 // indirect
 	webtyp.com/lang v0.1.25 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/pwa v0.2.67 // indirect
+	webtyp.com/pwa v0.2.69 // indirect
 	webtyp.com/securityevent v0.0.12 // indirect
-	webtyp.com/webauthn v0.1.16 // indirect
 )
