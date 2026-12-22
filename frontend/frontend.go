@@ -1,7 +1,7 @@
 // Package frontend is dbsync's browser side: the tab lock and the storage request ClientConfig needs in a browser.
 package frontend
 
-import "syscall/js"
+import "webtyp.com/js"
 
 type frontendError string
 
