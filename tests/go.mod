@@ -18,7 +18,7 @@ require (
 	webtyp.com/outbox v0.1.80
 	webtyp.com/router v0.5.29
 	webtyp.com/rpc v0.2.63
-	webtyp.com/server v0.2.171
+	webtyp.com/server v0.2.172
 	webtyp.com/sse v0.2.79
 	webtyp.com/storage v0.2.16
 	webtyp.com/time v0.6.9
@@ -62,6 +62,6 @@ require (
 	webtyp.com/keyring v0.2.15 // indirect
 	webtyp.com/lang v0.1.25 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/pwa v0.2.71 // indirect
+	webtyp.com/pwa v0.2.72 // indirect
 	webtyp.com/securityevent v0.0.13 // indirect
 )
