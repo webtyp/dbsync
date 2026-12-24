@@ -18,7 +18,7 @@ require (
 	webtyp.com/outbox v0.1.85
 	webtyp.com/router v0.5.31
 	webtyp.com/rpc v0.2.69
-	webtyp.com/server v0.2.175
+	webtyp.com/server v0.2.177
 	webtyp.com/sse v0.2.79
 	webtyp.com/storage v0.2.17
 	webtyp.com/time v0.6.10
@@ -48,10 +48,10 @@ require (
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
 	webtyp.com/definitioncheck v0.0.20 // indirect
-	webtyp.com/device v0.1.6 // indirect
+	webtyp.com/device v0.1.7 // indirect
 	webtyp.com/document v0.0.6 // indirect
 	webtyp.com/dom v0.13.48 // indirect
-	webtyp.com/env v0.1.11 // indirect
+	webtyp.com/env v0.1.13 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.24 // indirect
 	webtyp.com/fetch v0.1.36 // indirect
@@ -59,9 +59,9 @@ require (
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/js v0.1.15 // indirect
 	webtyp.com/json v0.5.40 // indirect
-	webtyp.com/keyring v0.2.16 // indirect
+	webtyp.com/keyring v0.2.17 // indirect
 	webtyp.com/lang v0.1.27 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/pwa v0.2.72 // indirect
+	webtyp.com/pwa v0.2.73 // indirect
 	webtyp.com/securityevent v0.0.15 // indirect
 )
