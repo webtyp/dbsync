@@ -13,12 +13,12 @@ require (
 	webtyp.com/fmt v1.0.6
 	webtyp.com/idempotency v0.1.49
 	webtyp.com/input v0.2.27
-	webtyp.com/model v0.3.0
+	webtyp.com/model v0.3.2
 	webtyp.com/orm v0.13.3
 	webtyp.com/outbox v0.1.88
 	webtyp.com/router v0.5.34
 	webtyp.com/rpc v0.2.77
-	webtyp.com/server v0.2.188
+	webtyp.com/server v0.2.189
 	webtyp.com/sse v0.2.83
 	webtyp.com/storage v0.3.1
 	webtyp.com/time v0.7.2
