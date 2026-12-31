@@ -5,25 +5,25 @@ go 1.27.4
 replace webtyp.com/dbsync => ../
 
 require (
-	webtyp.com/changelog v0.2.88
-	webtyp.com/crud v0.1.4
-	webtyp.com/dbsync v0.3.138
-	webtyp.com/ddl v0.0.70
+	webtyp.com/changelog v0.2.89
+	webtyp.com/crud v0.1.5
+	webtyp.com/dbsync v0.3.139
+	webtyp.com/ddl v0.0.71
 	webtyp.com/files v0.0.4
 	webtyp.com/fmt v1.0.6
-	webtyp.com/idempotency v0.1.48
+	webtyp.com/idempotency v0.1.49
 	webtyp.com/input v0.2.27
 	webtyp.com/model v0.3.0
-	webtyp.com/orm v0.13.2
-	webtyp.com/outbox v0.1.87
+	webtyp.com/orm v0.13.3
+	webtyp.com/outbox v0.1.88
 	webtyp.com/router v0.5.34
-	webtyp.com/rpc v0.2.76
+	webtyp.com/rpc v0.2.77
 	webtyp.com/server v0.2.183
 	webtyp.com/sse v0.2.83
-	webtyp.com/storage v0.3.0
+	webtyp.com/storage v0.3.1
 	webtyp.com/time v0.7.2
 	webtyp.com/unixid v0.3.11
-	webtyp.com/view v0.7.5
+	webtyp.com/view v0.7.6
 )
 
 require (

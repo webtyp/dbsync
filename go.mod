@@ -3,24 +3,24 @@ module webtyp.com/dbsync
 go 1.27.4
 
 require (
-	webtyp.com/changelog v0.2.88
-	webtyp.com/crud v0.1.4
-	webtyp.com/ddl v0.0.70
+	webtyp.com/changelog v0.2.89
+	webtyp.com/crud v0.1.5
+	webtyp.com/ddl v0.0.71
 	webtyp.com/fetch v0.1.36
 	webtyp.com/files v0.0.4
 	webtyp.com/fmt v1.0.6
-	webtyp.com/idempotency v0.1.48
+	webtyp.com/idempotency v0.1.49
 	webtyp.com/js v0.1.15
 	webtyp.com/json v0.5.40
 	webtyp.com/model v0.3.0
-	webtyp.com/orm v0.13.2
-	webtyp.com/outbox v0.1.87
+	webtyp.com/orm v0.13.3
+	webtyp.com/outbox v0.1.88
 	webtyp.com/router v0.5.34
-	webtyp.com/rpc v0.2.76
-	webtyp.com/storage v0.3.0
+	webtyp.com/rpc v0.2.77
+	webtyp.com/storage v0.3.1
 	webtyp.com/time v0.7.2
 	webtyp.com/unixid v0.3.11
-	webtyp.com/view v0.7.5
+	webtyp.com/view v0.7.6
 )
 
 require (
