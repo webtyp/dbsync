@@ -19,7 +19,7 @@ require (
 	webtyp.com/router v0.5.32
 	webtyp.com/rpc v0.2.74
 	webtyp.com/server v0.2.181
-	webtyp.com/sse v0.2.79
+	webtyp.com/sse v0.2.83
 	webtyp.com/storage v0.2.18
 	webtyp.com/time v0.6.10
 	webtyp.com/unixid v0.3.9
