@@ -14,7 +14,7 @@ require (
 	webtyp.com/json v0.5.40
 	webtyp.com/model v0.3.2
 	webtyp.com/orm v0.13.3
-	webtyp.com/outbox v0.1.88
+	webtyp.com/outbox v0.1.89
 	webtyp.com/router v0.5.34
 	webtyp.com/rpc v0.2.77
 	webtyp.com/storage v0.3.1
@@ -25,7 +25,7 @@ require (
 
 require (
 	webtyp.com/backoff v0.2.9 // indirect
-	webtyp.com/base64 v0.0.6 // indirect
+	webtyp.com/base64 v0.0.7 // indirect
 	webtyp.com/calendar v0.1.1 // indirect
 	webtyp.com/context v0.0.25 // indirect
 	webtyp.com/country v0.0.11 // indirect
