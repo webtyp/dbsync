@@ -7,11 +7,11 @@ replace webtyp.com/dbsync => ../
 require (
 	webtyp.com/changelog v0.2.89
 	webtyp.com/crud v0.1.5
-	webtyp.com/dbsync v0.3.140
+	webtyp.com/dbsync v0.3.141
 	webtyp.com/ddl v0.0.71
 	webtyp.com/files v0.0.4
 	webtyp.com/fmt v1.0.6
-	webtyp.com/idempotency v0.1.49
+	webtyp.com/idempotency v0.1.50
 	webtyp.com/input v0.2.27
 	webtyp.com/model v0.3.2
 	webtyp.com/orm v0.13.3
